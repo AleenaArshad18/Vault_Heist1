@@ -1,0 +1,25 @@
+{
+  "act": 1,
+  "level": 3,
+  "seed": 20261207,
+  "title": "Act 1 Level 3 - Binary Tree",
+  "description": "Campaign configuration for Binary Tree challenge 3.",
+  "initialValues": [
+    8,
+    4,
+    12,
+    2,
+    6,
+    10,
+    14
+  ],
+  "secondaryValues": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14
+  ]
+}
