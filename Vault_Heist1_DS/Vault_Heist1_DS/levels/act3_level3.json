@@ -2,8 +2,8 @@
   "act": 3,
   "level": 3,
   "seed": 20261217,
-  "title": "Act 3 Level 3 - AVL Tree",
-  "description": "Campaign configuration for AVL Tree challenge 3.",
+  "title": "Act 3 Level 3 - Double Rotations",
+  "description": "Perform both LR and RL double rotations to restore AVL balance.",
   "initialValues": [
     30,
     10,
