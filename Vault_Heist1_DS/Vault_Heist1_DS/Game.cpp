@@ -946,30 +946,60 @@ void Game::handleMouseClick(Vector2i mousePosition)
             && levelUnlocked[actIndex][0])
         {
             selectedLevel = 1;
+            currentLevelDefinitionLoaded = levelRepository.load(selectedAct, selectedLevel, currentLevelDefinition);
+            if (currentLevelDefinitionLoaded)
+            {
+                campaignRandomSeed = currentLevelDefinition.seed;
+                randomGenerator.setSeed(campaignRandomSeed);
+            }
             currentScreen = LEVEL_INTRO;
         }
         else if (isMouseOver(mousePosition, { centerX - 55.f, 230.f }, { 110.f, 65.f })
             && levelUnlocked[actIndex][1])
         {
             selectedLevel = 2;
+            currentLevelDefinitionLoaded = levelRepository.load(selectedAct, selectedLevel, currentLevelDefinition);
+            if (currentLevelDefinitionLoaded)
+            {
+                campaignRandomSeed = currentLevelDefinition.seed;
+                randomGenerator.setSeed(campaignRandomSeed);
+            }
             currentScreen = LEVEL_INTRO;
         }
         else if (isMouseOver(mousePosition, { centerX + 70.f, 230.f }, { 110.f, 65.f })
             && levelUnlocked[actIndex][2])
         {
             selectedLevel = 3;
+            currentLevelDefinitionLoaded = levelRepository.load(selectedAct, selectedLevel, currentLevelDefinition);
+            if (currentLevelDefinitionLoaded)
+            {
+                campaignRandomSeed = currentLevelDefinition.seed;
+                randomGenerator.setSeed(campaignRandomSeed);
+            }
             currentScreen = LEVEL_INTRO;
         }
         else if (isMouseOver(mousePosition, { centerX - 180.f, 320.f }, { 110.f, 65.f })
             && levelUnlocked[actIndex][3])
         {
             selectedLevel = 4;
+            currentLevelDefinitionLoaded = levelRepository.load(selectedAct, selectedLevel, currentLevelDefinition);
+            if (currentLevelDefinitionLoaded)
+            {
+                campaignRandomSeed = currentLevelDefinition.seed;
+                randomGenerator.setSeed(campaignRandomSeed);
+            }
             currentScreen = LEVEL_INTRO;
         }
         else if (isMouseOver(mousePosition, { centerX - 55.f, 320.f }, { 110.f, 65.f })
             && levelUnlocked[actIndex][4])
         {
             selectedLevel = 5;
+            currentLevelDefinitionLoaded = levelRepository.load(selectedAct, selectedLevel, currentLevelDefinition);
+            if (currentLevelDefinitionLoaded)
+            {
+                campaignRandomSeed = currentLevelDefinition.seed;
+                randomGenerator.setSeed(campaignRandomSeed);
+            }
             currentScreen = LEVEL_INTRO;
         }
         else if (isMouseOver(mousePosition, { 30.f, 600.f }, { 150.f, 50.f }))
@@ -1007,16 +1037,25 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 // Start with an empty BST
                 bst.clear();
 
-                // Levels 1-4 use the original example tree
+                // Level 5 is a manual construction challenge. Other levels
+                // load their starting BST values from the matching JSON file.
                 if (selectedLevel != 5)
                 {
-                    bst.insert(50);
-                    bst.insert(30);
-                    bst.insert(70);
-                    bst.insert(20);
-                    bst.insert(40);
-                    bst.insert(60);
-                    bst.insert(80);
+                    if (currentLevelDefinitionLoaded && currentLevelDefinition.initialCount > 0)
+                    {
+                        for (int i = 0; i < currentLevelDefinition.initialCount; ++i)
+                            bst.insert(currentLevelDefinition.initialValues[i]);
+                    }
+                    else
+                    {
+                        bst.insert(50);
+                        bst.insert(30);
+                        bst.insert(70);
+                        bst.insert(20);
+                        bst.insert(40);
+                        bst.insert(60);
+                        bst.insert(80);
+                    }
                 }
 
                 // Reset Level 3 deletion progress
@@ -1067,9 +1106,21 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 binaryMirrorInput.clear();
                 binaryMirrored = false;
 
-                int pre[] = { 1, 2, 4, 5, 3 };
-                int in[] = { 4, 2, 5, 1, 3 };
-                binaryTree.buildFromPreorderInorder(pre, in, 5);
+                int defaultPre[] = { 1, 2, 4, 5, 3 };
+                int defaultIn[] = { 4, 2, 5, 1, 3 };
+                if (currentLevelDefinitionLoaded &&
+                    currentLevelDefinition.initialCount > 0 &&
+                    currentLevelDefinition.initialCount == currentLevelDefinition.secondaryCount)
+                {
+                    binaryTree.buildFromPreorderInorder(
+                        currentLevelDefinition.initialValues,
+                        currentLevelDefinition.secondaryValues,
+                        currentLevelDefinition.initialCount);
+                }
+                else
+                {
+                    binaryTree.buildFromPreorderInorder(defaultPre, defaultIn, 5);
+                }
                 searchResult = "";
                 searchInput = "";
                 searchInputActive = false;
@@ -1094,7 +1145,12 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 avlRangeDone = false;
                 avlTree.reset();
 
-                if (selectedLevel == 2)
+                if (currentLevelDefinitionLoaded)
+                {
+                    for (int i = 0; i < currentLevelDefinition.initialCount; ++i)
+                        avlTree.insert(currentLevelDefinition.initialValues[i]);
+                }
+                else if (selectedLevel == 2)
                 {
                     avlTree.insert(30); avlTree.insert(20);
                     avlTree.insert(40); avlTree.insert(50);
@@ -3869,6 +3925,9 @@ void Game::loadHeapLevel()
 
         heapAlarmLimit = 8;
     }
+
+    if (currentLevelDefinitionLoaded && currentLevelDefinition.initialCount > 0)
+        maxHeap.loadArray(currentLevelDefinition.initialValues, currentLevelDefinition.initialCount);
 
     heapInput = "";
     heapResult = "";
