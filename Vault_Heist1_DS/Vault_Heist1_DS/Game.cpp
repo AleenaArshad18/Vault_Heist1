@@ -97,12 +97,14 @@ void Game::initializeBinaryInteraction()
     binaryTraversalMode = 0;
     binaryDraggingToken = false;
     binaryDraggedToken = -1;
+    binaryDraggedTokenIndex = -1;
     binaryPlacedCount = 0;
     binaryReconstructionDone = false;
     for (int i = 0; i < 5; ++i)
     {
         binaryPlacedValues[i] = 0;
         binarySlotFilled[i] = false;
+        binaryTokenUsed[i] = false;
     }
 
     binaryRoomCount = 0;
@@ -170,6 +172,7 @@ void Game::handleBinaryGameplayRelease(Vector2i mousePosition)
     {
         binaryPlacedValues[slot] = binaryDraggedToken;
         binarySlotFilled[slot] = true;
+        if (binaryDraggedTokenIndex >= 0) binaryTokenUsed[binaryDraggedTokenIndex] = true;
         binaryPlacedCount++;
     }
     else
@@ -177,6 +180,7 @@ void Game::handleBinaryGameplayRelease(Vector2i mousePosition)
         searchResult = "Drop the token into an empty room slot.";
     }
     binaryDraggedToken = -1;
+    binaryDraggedTokenIndex = -1;
 
     if (binaryPlacedCount == 5)
     {
@@ -210,7 +214,7 @@ void Game::handleBinaryGameplayRelease(Vector2i mousePosition)
             registerPenalty(1, 25);
             searchResult = "One or more rooms are in the wrong position. Reset and try again.";
             binaryPlacedCount = 0;
-            for (int i = 0; i < 5; ++i) binarySlotFilled[i] = false;
+            for (int i = 0; i < 5; ++i) { binarySlotFilled[i] = false; binaryTokenUsed[i] = false; }
         }
     }
     else if (slot >= 0)
@@ -287,7 +291,7 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
             binaryPlacedCount = 0;
             binaryReconstructionDone = false;
             binaryLevelSuccess = false;
-            for (int i = 0; i < 5; ++i) binarySlotFilled[i] = false;
+            for (int i = 0; i < 5; ++i) { binarySlotFilled[i] = false; binaryTokenUsed[i] = false; }
             searchResult = "Room slots cleared. Drag the tokens again.";
             return;
         }
@@ -297,8 +301,10 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
             if (isMouseOver(mousePosition, { tokenX, 300.f }, { 70.f, 42.f }) && !binaryDraggingToken)
             {
                 const int values[5] = { 1, 2, 4, 5, 3 };
+                if (binaryTokenUsed[i]) return;
                 binaryDraggingToken = true;
                 binaryDraggedToken = values[i];
+                binaryDraggedTokenIndex = i;
                 binaryDragPosition = { static_cast<float>(mousePosition.x), static_cast<float>(mousePosition.y) };
                 return;
             }
@@ -336,7 +342,7 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
                 if (!binaryRoomHeightDone[i]) binaryHeightShown = false;
             return;
         }
-        if (isMouseOver(mousePosition, { width - 230.f, 265.f }, { 190.f, 35.f }))
+        if (isMouseOver(mousePosition, { width - 230.f, 290.f }, { 190.f, 35.f }))
         {
             binaryInputField = 2;
             return;
@@ -462,14 +468,14 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
                 binarySymmetryChecked = true;
                 binaryLevelSuccess = false;
                 registerPenalty(1, 25);
-                searchResult = "Incorrect. The mirrored tree is not symmetric.";
+                searchResult = "Correct: the mirrored tree is not symmetric.";
             }
             else if (isMouseOver(mousePosition, { width - 130.f, 285.f }, { 90.f, 38.f }))
             {
                 binarySymmetryChecked = true;
-                binaryLevelSuccess = !binaryTree.isSymmetric();
+                binaryLevelSuccess = binaryTree.isSymmetric();
                 if (!binaryLevelSuccess) registerPenalty(1, 25);
-                searchResult = binaryLevelSuccess ? "Correct! The mirrored tree is not symmetric." : "Incorrect symmetry assessment.";
+                searchResult = binaryLevelSuccess ? "Correct! The mirrored tree is symmetric." : "Incorrect symmetry assessment.";
             }
             return;
         }
@@ -4514,7 +4520,7 @@ void Game::drawBinaryGameplay()
             float x = 290.f + static_cast<float>(i) * 82.f;
             RectangleShape token({ 48.f, 36.f });
             token.setPosition({ x, 300.f });
-            token.setFillColor(Color(40, 95, 145));
+            token.setFillColor(binaryTokenUsed[i] ? Color(55, 65, 75) : Color(40, 95, 145));
             token.setOutlineColor(Color::White);
             token.setOutlineThickness(2.f);
             window.draw(token);
