@@ -25,6 +25,7 @@ private:
     bool sameTree(Node* a, Node* b);
     bool symmetric(Node* a, Node* b);
     void mirrorTree(Node* node);
+    bool mirrorNodeRecursive(Node* node, int value);
     void clearTree(Node* node);
 
 public:
