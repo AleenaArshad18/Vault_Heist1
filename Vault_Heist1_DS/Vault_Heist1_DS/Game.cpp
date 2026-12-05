@@ -452,6 +452,15 @@ void Game::processEvents()
         // ---------------------------------
         if (const auto* text = event->getIf<Event::TextEntered>())
         {
+            // ENDLESS MODE numeric answer input
+            if (currentScreen == ENDLESS_SCREEN && endlessActive)
+            {
+                if (text->unicode >= '0' && text->unicode <= '9' && endlessInput.length() < 9)
+                    endlessInput.push_back(static_cast<char>(text->unicode));
+                else if (text->unicode == 8 && !endlessInput.empty())
+                    endlessInput.pop_back();
+            }
+
             // SANDBOX numeric input
             if (currentScreen == SANDBOX && sandboxInputActive)
             {
@@ -660,7 +669,15 @@ void Game::update()
 
     if (currentScreen == GAMEPLAY && selectedAct == 4)
     {
-        animationController.update(deltaTime);
+        if (settings.animationsEnabled)
+        {
+            animationController.update(deltaTime);
+        }
+        else if (heapPlaybackMode && !animationController.isFinished())
+        {
+            while (!animationController.isFinished())
+                animationController.stepForward();
+        }
 
         if (heapPlaybackMode &&
             heapDisplayedAnimationIndex !=
@@ -836,20 +853,6 @@ void Game::handleMouseClick(Vector2i mousePosition)
     float width = static_cast<float>(window.getSize().x);
     float centerX = width / 2.f;
 
-    // Count gameplay clicks as steps for Acts 1-3.
-// Act 4 records its model operations in addHeapEvent().
-    if (currentScreen == GAMEPLAY && selectedAct != 4)
-    {
-        bool navigationClick =
-            isMouseOver(mousePosition, { 30.f, 620.f }, { 150.f, 50.f }) ||
-            isMouseOver(mousePosition, { 800.f, 620.f }, { 170.f, 50.f });
-
-        if (!navigationClick)
-        {
-            registerAlarmStep(1);
-        }
-    }
-
     if (currentScreen == MAIN_MENU)
     {
         if (isMouseOver(mousePosition, { centerX - 150.f, 225.f }, { 300.f, 48.f }))
@@ -881,6 +884,8 @@ void Game::handleMouseClick(Vector2i mousePosition)
         if (isMouseOver(mousePosition, { centerX - 150.f, 220.f }, { 300.f, 55.f }))
         {
             settings.animationsEnabled = !settings.animationsEnabled;
+            if (!settings.animationsEnabled)
+                animationController.pause();
         }
         else if (isMouseOver(mousePosition, { centerX - 150.f, 295.f }, { 300.f, 55.f }))
         {
@@ -889,6 +894,9 @@ void Game::handleMouseClick(Vector2i mousePosition)
         else if (isMouseOver(mousePosition, { centerX - 150.f, 370.f }, { 300.f, 55.f }))
         {
             settings.animationSpeed = (settings.animationSpeed + 1) % 3;
+            if (settings.animationSpeed == 0) animationController.setSpeed(0.5f);
+            else if (settings.animationSpeed == 1) animationController.setSpeed(1.0f);
+            else animationController.setSpeed(2.0f);
         }
         else if (isMouseOver(mousePosition, { centerX - 150.f, 445.f }, { 300.f, 55.f }))
         {
@@ -988,6 +996,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
         if (isMouseOver(mousePosition, { centerX - 150.f, 450.f }, { 300.f, 60.f }))
         {
             currentScreen = GAMEPLAY;
+            hintMessage.clear();
 
             if (selectedAct == 2)
             {
@@ -1624,6 +1633,22 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 }
             }
 
+            // HINT - only available when enabled in Settings
+            else if (settings.hintsEnabled &&
+                isMouseOver(mousePosition, { 410.f, 620.f }, { 150.f, 50.f }))
+            {
+                if (selectedLevel == 1)
+                    hintMessage = "Compare the target with the current node. Smaller = LEFT; larger = RIGHT.";
+                else if (selectedLevel == 2)
+                    hintMessage = "Start at the root. Follow smaller-left and larger-right until an empty child is found.";
+                else if (selectedLevel == 3)
+                    hintMessage = "Deletion has 3 cases: leaf, one child, or two children (use the inorder successor for two).";
+                else if (selectedLevel == 4)
+                    hintMessage = "If a node is below the range, skip its left subtree. If above, skip its right subtree.";
+                else
+                    hintMessage = "A BST can become skewed if values are inserted in sorted order. Compare each new value.";
+            }
+
             // LEVEL 1 - SEARCH HEIST
             else if (selectedLevel == 1)
             {
@@ -2230,7 +2255,39 @@ void Game::drawLevelIntro()
     }
     else if (selectedAct == 2)
     {
-        // Keep your existing Act 2 BST introduction here.
+        drawCenteredText("ACT 2 - BINARY SEARCH TREE", 100.f, 34);
+        drawCenteredText("LEVEL " + to_string(selectedLevel), 190.f, 28);
+
+        if (selectedLevel == 1)
+        {
+            drawCenteredText("SEARCH HEIST", 245.f, 24);
+            drawCenteredText("Find the target by comparing it with each node.", 290.f, 19);
+            drawCenteredText("Choose LEFT for a smaller value and RIGHT for a larger value.", 325.f, 17);
+        }
+        else if (selectedLevel == 2)
+        {
+            drawCenteredText("STASH LOOT", 245.f, 24);
+            drawCenteredText("Insert each new value in its correct BST position.", 290.f, 19);
+            drawCenteredText("Smaller values go left; larger values go right.", 325.f, 17);
+        }
+        else if (selectedLevel == 3)
+        {
+            drawCenteredText("STEAL AND COLLAPSE", 245.f, 24);
+            drawCenteredText("Delete nodes and identify the correct deletion case.", 290.f, 19);
+            drawCenteredText("Practice leaf, one-child, and two-child deletion.", 325.f, 17);
+        }
+        else if (selectedLevel == 4)
+        {
+            drawCenteredText("RANGE RAID", 245.f, 24);
+            drawCenteredText("Find all values inside the requested range.", 290.f, 19);
+            drawCenteredText("Use BST ordering to avoid exploring irrelevant subtrees.", 325.f, 17);
+        }
+        else
+        {
+            drawCenteredText("THE LAZY ARCHITECT", 245.f, 24);
+            drawCenteredText("Build and inspect a BST, then search its values.", 290.f, 19);
+            drawCenteredText("Notice how insertion order affects tree height.", 325.f, 17);
+        }
     }
 
     drawButton("START LEVEL", { centerX - 150.f, 450.f }, { 300.f, 60.f });
@@ -2336,10 +2393,13 @@ void Game::drawGameplay()
         // Bottom toolbar
         drawButton("BACK", { 30.f, 620.f }, { 150.f, 50.f });
         drawButton("UNDO", { 220.f, 620.f }, { 150.f, 50.f });
-        drawButton("HINT", { 410.f, 620.f }, { 150.f, 50.f });
+        if (settings.hintsEnabled)
+            drawButton("HINT", { 410.f, 620.f }, { 150.f, 50.f });
         drawButton("RESET", { 600.f, 620.f }, { 150.f, 50.f });
         drawButton("COMPLETE LEVEL", { 800.f, 620.f }, { 170.f, 50.f },
             bstLevelSuccess);
+        if (!hintMessage.empty())
+            drawText(hintMessage, { width - 230.f, 535.f }, 12);
     }
 
     // ACT 3 - AVL TREE
