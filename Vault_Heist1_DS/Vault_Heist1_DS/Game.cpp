@@ -3561,8 +3561,9 @@ void Game::rebuildBinaryVisualTree()
 
     float width = (float)window.getSize().x;
 
+    // Layout inside the central gameplay panel, then shift it to the panel centre.
     layoutEngine.calculatePositions(binaryVisualRoot, width * 0.5f, 200.f, 90.f);
-    shiftTree(binaryVisualRoot, width * 0.25f);
+    shiftTree(binaryVisualRoot, width * 0.25f - width * 0.25f);
 }
 
 
