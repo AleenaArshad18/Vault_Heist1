@@ -54,6 +54,7 @@ public:
     bool pathTo(int target, int path[], int& length);
 
     void mirror();
+    bool mirrorNode(int value);
     bool isSameTree(BinaryTree& other);
     bool isSymmetric();
 };
