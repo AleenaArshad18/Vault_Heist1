@@ -39,6 +39,9 @@
     <ClCompile Include="BinaryTree.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="GameSettings.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="SeededRandom.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="LevelRepository.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="AnimationController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -71,6 +74,9 @@
     <ClInclude Include="BinaryTree.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="GameSettings.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="SeededRandom.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="LevelRepository.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="AnimationController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
