@@ -51,6 +51,8 @@ private:
     // ACT 1 reconstruction drag-and-drop state.
     bool binaryDraggingToken = false;
     int binaryDraggedToken = -1;
+    int binaryDraggedTokenIndex = -1;
+    bool binaryTokenUsed[5] = {};
     Vector2f binaryDragPosition;
     int binaryPlacedValues[5] = {};
     bool binarySlotFilled[5] = {};
