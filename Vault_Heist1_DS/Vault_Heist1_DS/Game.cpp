@@ -36,495 +36,6 @@ void buildDepthTraversal(Node* node, int order, string& result)
     if (order == 2) appendTraversalValue(result, node->data);
 }
 
-// ACT 1 helpers: collect traversal sequences from the actual tree.
-void Game::collectBinaryPreorder(Node* node, int output[], int& count)
-{
-    if (!node || count >= 32) return;
-    output[count++] = node->data;
-    collectBinaryPreorder(node->left, output, count);
-    collectBinaryPreorder(node->right, output, count);
-}
-
-void Game::collectBinaryPostorder(Node* node, int output[], int& count)
-{
-    if (!node || count >= 32) return;
-    collectBinaryPostorder(node->left, output, count);
-    collectBinaryPostorder(node->right, output, count);
-    output[count++] = node->data;
-}
-
-Node* Game::findBinaryDataNode(Node* node, int value)
-{
-    if (!node) return nullptr;
-    if (node->data == value) return node;
-    Node* found = findBinaryDataNode(node->left, value);
-    if (found) return found;
-    return findBinaryDataNode(node->right, value);
-}
-
-VisualNode* Game::findBinaryVisualNode(VisualNode* node, int value)
-{
-    if (!node) return nullptr;
-    if (node->value == value) return node;
-    VisualNode* found = findBinaryVisualNode(node->left, value);
-    if (found) return found;
-    return findBinaryVisualNode(node->right, value);
-}
-
-int Game::getBinaryNodeHeight(Node* node)
-{
-    if (!node) return 0;
-    int left = getBinaryNodeHeight(node->left);
-    int right = getBinaryNodeHeight(node->right);
-    return 1 + (left > right ? left : right);
-}
-
-void Game::initializeBinaryInteraction()
-{
-    for (int i = 0; i < 4; ++i)
-    {
-        binaryTraversalProgress[i] = 0;
-        binaryTraversalCounts[i] = 0;
-        binaryTraversalDone[i] = false;
-        for (int j = 0; j < 32; ++j) binaryTraversalExpected[i][j] = 0;
-    }
-
-    binaryTree.preorderRecursive(binaryTraversalExpected[0], binaryTraversalCounts[0]);
-    binaryTree.inorderRecursive(binaryTraversalExpected[1], binaryTraversalCounts[1]);
-    binaryTree.postorderRecursive(binaryTraversalExpected[2], binaryTraversalCounts[2]);
-    binaryTree.levelOrderIterative(binaryTraversalExpected[3], binaryTraversalCounts[3], 32);
-
-    binaryTraversalMode = 0;
-    binaryDraggingToken = false;
-    binaryDraggedToken = -1;
-    binaryDraggedTokenIndex = -1;
-    binaryPlacedCount = 0;
-    binaryReconstructionDone = false;
-    for (int i = 0; i < 5; ++i)
-    {
-        binaryPlacedValues[i] = 0;
-        binarySlotFilled[i] = false;
-        binaryTokenUsed[i] = false;
-    }
-
-    binaryRoomCount = 0;
-    binarySelectedRoom = -1;
-    for (int i = 0; i < 32; ++i)
-    {
-        binaryRoomValues[i] = 0;
-        binaryRoomHeightExpected[i] = 0;
-        binaryRoomHeightEntered[i] = 0;
-        binaryRoomHeightDone[i] = false;
-        binaryMirrorOrder[i] = 0;
-        binaryMirrorNodeDone[i] = false;
-    }
-    collectBinaryPreorder(binaryTree.getRoot(), binaryRoomValues, binaryRoomCount);
-    for (int i = 0; i < binaryRoomCount; ++i)
-    {
-        Node* room = findBinaryDataNode(binaryTree.getRoot(), binaryRoomValues[i]);
-        binaryRoomHeightExpected[i] = getBinaryNodeHeight(room);
-    }
-
-    binaryLcaFirstRoom = -1;
-    binaryLcaSecondRoom = -1;
-    binaryLcaTarget = -1;
-    binaryLcaStage = 0;
-    binaryExpectedPathCount = 0;
-    binaryPathProgress = 0;
-
-    binaryMirrorOrderCount = 0;
-    collectBinaryPostorder(binaryTree.getRoot(), binaryMirrorOrder, binaryMirrorOrderCount);
-    binaryMirrorProgress = 0;
-    binaryMirrorAutoUsed = false;
-}
-
-void Game::mirrorBinaryNode(int value)
-{
-    if (binaryTree.mirrorNode(value))
-    {
-        rebuildBinaryVisualTree();
-        VisualNode* mirrored = findBinaryVisualNode(binaryVisualRoot, value);
-        if (mirrored) mirrored->highlighted = true;
-    }
-}
-
-void Game::handleBinaryGameplayRelease(Vector2i mousePosition)
-{
-    if (selectedAct != 1 || selectedLevel != 2 || !binaryDraggingToken)
-        return;
-
-    binaryDraggingToken = false;
-    int slot = -1;
-    const Vector2f slotPositions[5] = {
-        { 471.f, 179.f }, { 376.f, 269.f }, { 566.f, 269.f },
-        { 329.f, 359.f }, { 424.f, 359.f }
-    };
-    for (int i = 0; i < 5; ++i)
-    {
-        if (isMouseOver(mousePosition, slotPositions[i], { 58.f, 42.f }))
-        {
-            slot = i;
-            break;
-        }
-    }
-
-    if (slot >= 0 && !binarySlotFilled[slot])
-    {
-        binaryPlacedValues[slot] = binaryDraggedToken;
-        binarySlotFilled[slot] = true;
-        if (binaryDraggedTokenIndex >= 0) binaryTokenUsed[binaryDraggedTokenIndex] = true;
-        binaryPlacedCount++;
-    }
-    else
-    {
-        searchResult = "Drop the token into an empty room slot.";
-    }
-    binaryDraggedToken = -1;
-    binaryDraggedTokenIndex = -1;
-
-    if (binaryPlacedCount == 5)
-    {
-        const int expectedSlots[5] = { 1, 2, 3, 4, 5 };
-        bool valid = true;
-        for (int i = 0; i < 5; ++i)
-            if (binaryPlacedValues[i] != expectedSlots[i]) valid = false;
-
-        if (valid)
-        {
-            int preorder[5] =
-            {
-                binaryPlacedValues[0],
-                binaryPlacedValues[1],
-                binaryPlacedValues[3],
-                binaryPlacedValues[4],
-                binaryPlacedValues[2]
-            };
-            int defaultInorder[5] = { 4, 2, 5, 1, 3 };
-            int* inorder = defaultInorder;
-            if (currentLevelDefinitionLoaded &&
-                currentLevelDefinition.secondaryCount == 5)
-                inorder = currentLevelDefinition.secondaryValues;
-
-            binaryTree.buildFromPreorderInorder(preorder, inorder, 5);
-
-            rebuildBinaryVisualTree();
-            binaryReconstructionDone = true;
-            binaryLevelSuccess = true;
-            searchResult = "Correct! All rooms are in their reconstructed positions.";
-        }
-        else
-        {
-            registerPenalty(1, 25);
-            searchResult = "One or more rooms are in the wrong position. Reset and try again.";
-            binaryPlacedCount = 0;
-            for (int i = 0; i < 5; ++i) { binarySlotFilled[i] = false; binaryTokenUsed[i] = false; }
-        }
-    }
-    else if (slot >= 0)
-        searchResult = "Room placed. Continue placing the remaining tokens.";
-}
-
-void Game::handleBinaryGameplayClick(Vector2i mousePosition)
-{
-    float width = static_cast<float>(window.getSize().x);
-
-    if (isMouseOver(mousePosition, { 800.f, 620.f }, { 170.f, 50.f }))
-    {
-        if (binaryLevelSuccess) completeCurrentLevel();
-        return;
-    }
-    if (isMouseOver(mousePosition, { 30.f, 620.f }, { 150.f, 50.f }))
-    {
-        binaryInputField = 0;
-        currentScreen = LEVEL_INTRO;
-        return;
-    }
-
-    if (selectedLevel == 1)
-    {
-        const float modeY[4] = { 165.f, 205.f, 245.f, 285.f };
-        for (int mode = 0; mode < 4; ++mode)
-        {
-            if (isMouseOver(mousePosition, { width - 230.f, modeY[mode] }, { 190.f, 32.f }))
-            {
-                if (binaryTraversalDone[mode])
-                {
-                    searchResult = "This traversal is already complete.";
-                    return;
-                }
-                binaryTraversalMode = mode;
-                clearHighlights(binaryVisualRoot);
-                for (int i = 0; i < binaryTraversalProgress[mode]; ++i)
-                    highlightNode(binaryVisualRoot, binaryTraversalExpected[mode][i]);
-                searchResult = "Select the next room in " + string(mode == 0 ? "PREORDER" : mode == 1 ? "INORDER" : mode == 2 ? "POSTORDER" : "LEVEL-ORDER") + ".";
-                return;
-            }
-        }
-
-        if (binaryTraversalDone[binaryTraversalMode])
-            return;
-
-        VisualNode* selected = findClickedNode(binaryVisualRoot, mousePosition);
-        if (selected)
-        {
-            int mode = binaryTraversalMode;
-            int progress = binaryTraversalProgress[mode];
-            if (progress < binaryTraversalCounts[mode] &&
-                selected->value == binaryTraversalExpected[mode][progress])
-            {
-                selected->highlighted = true;
-                binaryTraversalProgress[mode]++;
-                if (binaryTraversalProgress[mode] == binaryTraversalCounts[mode])
-                {
-                    binaryTraversalDone[mode] = true;
-                    searchResult = "Correct! " + string(mode == 0 ? "Preorder" : mode == 1 ? "Inorder" : mode == 2 ? "Postorder" : "Level-order") + " completed.";
-                }
-                else searchResult = "Correct room. Select the next room.";
-            }
-            else
-            {
-                clearHighlights(binaryVisualRoot);
-                binaryTraversalProgress[mode] = 0;
-                registerPenalty(1, 25);
-                searchResult = "Wrong room for this traversal step. Start this traversal again.";
-            }
-        }
-        binaryLevelSuccess = true;
-        for (int i = 0; i < 4; ++i)
-            if (!binaryTraversalDone[i]) binaryLevelSuccess = false;
-        return;
-    }
-
-    if (selectedLevel == 2)
-    {
-        if (isMouseOver(mousePosition, { width - 230.f, 460.f }, { 190.f, 35.f }))
-        {
-            binaryPlacedCount = 0;
-            binaryReconstructionDone = false;
-            binaryLevelSuccess = false;
-            for (int i = 0; i < 5; ++i) { binarySlotFilled[i] = false; binaryTokenUsed[i] = false; }
-            searchResult = "Room slots cleared. Drag the tokens again.";
-            return;
-        }
-        for (int i = 0; i < 5; ++i)
-        {
-            float tokenX = 290.f + static_cast<float>(i) * 82.f;
-            if (isMouseOver(mousePosition, { tokenX, 490.f }, { 70.f, 42.f }) && !binaryDraggingToken)
-            {
-                const int values[5] = { 1, 2, 4, 5, 3 };
-                if (binaryTokenUsed[i]) return;
-                binaryDraggingToken = true;
-                binaryDraggedToken = values[i];
-                binaryDraggedTokenIndex = i;
-                binaryDragPosition = { static_cast<float>(mousePosition.x), static_cast<float>(mousePosition.y) };
-                return;
-            }
-        }
-        return;
-    }
-
-    if (selectedLevel == 3)
-    {
-        if (isMouseOver(mousePosition, { width - 230.f, 175.f }, { 190.f, 35.f }))
-        {
-            binaryInputField = 1;
-            return;
-        }
-        if (isMouseOver(mousePosition, { width - 230.f, 215.f }, { 190.f, 35.f }))
-        {
-            binaryInputField = 0;
-            int index = -1;
-            for (int i = 0; i < binaryRoomCount; ++i)
-                if (binaryRoomValues[i] == binarySelectedRoom) index = i;
-            if (index >= 0 && binaryHeightInput == to_string(binaryRoomHeightExpected[index]))
-            {
-                binaryRoomHeightDone[index] = true;
-                binaryRoomHeightEntered[index] = binaryRoomHeightExpected[index];
-                highlightNode(binaryVisualRoot, binarySelectedRoom);
-                searchResult = "Correct height for room " + to_string(binarySelectedRoom) + ".";
-            }
-            else
-            {
-                if (index >= 0)
-                {
-                    binaryRoomHeightDone[index] = false;
-                    binaryRoomHeightEntered[index] = 0;
-                }
-                binaryDiameterShown = false;
-                binaryLevelSuccess = false;
-                registerPenalty(1, 25);
-                searchResult = "Incorrect room height. Select a room and count its longest downward path in levels.";
-            }
-            binaryHeightInput.clear();
-            binaryHeightShown = true;
-            for (int i = 0; i < binaryRoomCount; ++i)
-                if (!binaryRoomHeightDone[i]) binaryHeightShown = false;
-            return;
-        }
-        if (isMouseOver(mousePosition, { width - 230.f, 290.f }, { 190.f, 35.f }))
-        {
-            binaryInputField = 2;
-            return;
-        }
-        if (isMouseOver(mousePosition, { width - 230.f, 335.f }, { 190.f, 35.f }))
-        {
-            binaryInputField = 0;
-            if (binaryHeightShown && binaryDiameterInput == to_string(binaryTree.diameter()))
-            {
-                binaryDiameterShown = true;
-                searchResult = "All room heights and the tree diameter are correct.";
-            }
-            else
-            {
-                registerPenalty(1, 25);
-                searchResult = binaryHeightShown ? "Incorrect diameter. Count the nodes on the longest path." : "Enter the height of every room first.";
-            }
-            binaryLevelSuccess = binaryHeightShown && binaryDiameterShown;
-            return;
-        }
-        VisualNode* selected = findClickedNode(binaryVisualRoot, mousePosition);
-        if (selected)
-        {
-            binarySelectedRoom = selected->value;
-            binaryInputField = 1;
-            binaryHeightInput.clear();
-            searchResult = "Selected room " + to_string(binarySelectedRoom) + ". Enter its subtree height.";
-        }
-        return;
-    }
-
-    if (selectedLevel == 4)
-    {
-        VisualNode* selected = findClickedNode(binaryVisualRoot, mousePosition);
-        if (!selected) return;
-        if (binaryLcaStage == 0)
-        {
-            binaryLcaFirstRoom = selected->value;
-            binaryLcaStage = 1;
-            selected->highlighted = true;
-            searchResult = "First room selected. Select a different second room.";
-        }
-        else if (binaryLcaStage == 1)
-        {
-            if (selected->value == binaryLcaFirstRoom) return;
-            binaryLcaSecondRoom = selected->value;
-            binaryLcaTarget = binaryTree.LCA(binaryLcaFirstRoom, binaryLcaSecondRoom);
-            binaryLcaStage = 2;
-            selected->highlighted = true;
-            searchResult = "Select the lowest common ancestor of the two rooms.";
-        }
-        else if (binaryLcaStage == 2)
-        {
-            if (selected->value != binaryLcaTarget)
-            {
-                registerPenalty(1, 25);
-                searchResult = "Incorrect LCA. Choose the lowest shared ancestor.";
-                return;
-            }
-            binaryLcaShown = true;
-            binaryLcaStage = 3;
-            int firstPath[32] = {}, secondPath[32] = {}, aCount = 0, bCount = 0;
-            binaryTree.pathTo(binaryLcaFirstRoom, firstPath, aCount);
-            binaryTree.pathTo(binaryLcaSecondRoom, secondPath, bCount);
-            int common = 0;
-            while (common < aCount && common < bCount && firstPath[common] == secondPath[common]) common++;
-            int lcaIndex = common - 1;
-            binaryExpectedPathCount = 0;
-            for (int i = aCount - 1; i >= lcaIndex; --i)
-                binaryExpectedPath[binaryExpectedPathCount++] = firstPath[i];
-            for (int i = lcaIndex + 1; i < bCount; ++i)
-                binaryExpectedPath[binaryExpectedPathCount++] = secondPath[i];
-            binaryPathProgress = 0;
-            clearHighlights(binaryVisualRoot);
-            searchResult = "Correct LCA. Trace the path from the first room to the second.";
-        }
-        else if (binaryLcaStage == 3)
-        {
-            if (binaryPathProgress < binaryExpectedPathCount &&
-                selected->value == binaryExpectedPath[binaryPathProgress])
-            {
-                selected->highlighted = true;
-                binaryPathProgress++;
-                if (binaryPathProgress == binaryExpectedPathCount)
-                {
-                    binaryPathShown = true;
-                    binaryLevelSuccess = true;
-                    searchResult = "Path traced correctly. LCA mission complete.";
-                }
-                else searchResult = "Correct path step. Continue.";
-            }
-            else
-            {
-                registerPenalty(1, 25);
-                searchResult = "Wrong path room. Follow the unique route between the selected rooms.";
-            }
-        }
-        return;
-    }
-
-    if (selectedLevel == 5)
-    {
-        if (!binaryMirrorDone && isMouseOver(mousePosition, { width - 230.f, 215.f }, { 190.f, 35.f }))
-        {
-            binaryMirrorAutoUsed = true;
-            for (int i = binaryMirrorProgress; i < binaryMirrorOrderCount; ++i)
-            {
-                binaryTree.mirrorNode(binaryMirrorOrder[i]);
-                binaryMirrorNodeDone[i] = true;
-            }
-            binaryMirrorProgress = binaryMirrorOrderCount;
-            binaryMirrorDone = true;
-            binaryMirrored = true;
-            rebuildBinaryVisualTree();
-            searchResult = "Auto mirror completed bottom-up. Decide whether the mirrored tree is symmetric.";
-            return;
-        }
-
-        if (binaryMirrorDone)
-        {
-            if (isMouseOver(mousePosition, { width - 230.f, 285.f }, { 90.f, 38.f }))
-            {
-                binarySymmetryChecked = true;
-                binaryLevelSuccess = false;
-                registerPenalty(1, 25);
-                searchResult = "Incorrect. The mirrored tree is not symmetric; choose NO.";
-            }
-            else if (isMouseOver(mousePosition, { width - 130.f, 285.f }, { 90.f, 38.f }))
-            {
-                binarySymmetryChecked = true;
-                binaryLevelSuccess = !binaryTree.isSymmetric();
-                if (!binaryLevelSuccess) registerPenalty(1, 25);
-                searchResult = binaryLevelSuccess ? "Correct! The mirrored tree is not symmetric." : "Incorrect symmetry assessment.";
-            }
-            return;
-        }
-
-        VisualNode* selected = findClickedNode(binaryVisualRoot, mousePosition);
-        if (selected)
-        {
-            if (binaryMirrorProgress < binaryMirrorOrderCount &&
-                selected->value == binaryMirrorOrder[binaryMirrorProgress])
-            {
-                mirrorBinaryNode(selected->value);
-                binaryMirrorNodeDone[binaryMirrorProgress] = true;
-                binaryMirrorProgress++;
-                if (binaryMirrorProgress == binaryMirrorOrderCount)
-                {
-                    binaryMirrorDone = true;
-                    binaryMirrored = true;
-                    searchResult = "All rooms mirrored bottom-up. Decide whether the tree is symmetric.";
-                }
-                else searchResult = "Correct bottom-up mirror step.";
-            }
-            else
-            {
-                registerPenalty(1, 25);
-                searchResult = "Mirror deepest rooms first (postorder), then move upward.";
-            }
-        }
-    }
-}
-
 string getBinaryTraversal(Node* root, int order)
 {
     if (root == nullptr) return "Tree is empty.";
@@ -1098,18 +609,6 @@ void Game::processEvents()
             }
         }
 
-        if (const auto* moved = event->getIf<Event::MouseMoved>())
-        {
-            if (binaryDraggingToken)
-                binaryDragPosition = { static_cast<float>(moved->position.x), static_cast<float>(moved->position.y) };
-        }
-
-        if (const auto* released = event->getIf<Event::MouseButtonReleased>())
-        {
-            if (released->button == Mouse::Button::Left && binaryDraggingToken)
-                handleBinaryGameplayRelease(released->position);
-        }
-
         // ---------------------------------
         // KEYBOARD INPUT
         // ---------------------------------
@@ -1626,7 +1125,6 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 searchInput = "";
                 searchInputActive = false;
                 rebuildBinaryVisualTree();
-                initializeBinaryInteraction();
             }
             else if (selectedAct == 3)
             {
@@ -2212,7 +1710,148 @@ void Game::handleMouseClick(Vector2i mousePosition)
 
         else if (selectedAct == 1)
         {
-            handleBinaryGameplayClick(mousePosition);
+            if (isMouseOver(mousePosition, { 800.f, 620.f }, { 170.f, 50.f }))
+            {
+                if (binaryLevelSuccess)
+                {
+                    binaryLevelSuccess = false;
+                    completeCurrentLevel();
+                }
+            }
+            else if (isMouseOver(mousePosition, { 30.f, 620.f }, { 150.f, 50.f }))
+            {
+                binaryInputField = 0;
+                currentScreen = LEVEL_INTRO;
+            }
+            else if (selectedLevel == 1)
+            {
+                if (isMouseOver(mousePosition, { width - 230.f, 190.f }, { 190.f, 38.f }))
+                {
+                    binaryLevelSuccess = true; searchResult = "Correct! Preorder: 1 - 2 - 4 - 5 - 3";
+                }
+                else if (isMouseOver(mousePosition, { width - 230.f, 240.f }, { 190.f, 38.f }) ||
+                    isMouseOver(mousePosition, { width - 230.f, 290.f }, { 190.f, 38.f }) ||
+                    isMouseOver(mousePosition, { width - 230.f, 340.f }, { 190.f, 38.f }))
+                {
+                    binaryLevelSuccess = false;
+                    registerPenalty(1, 25);
+                    searchResult = "Incorrect. Preorder is Root, Left, Right.";
+                }
+            }
+            else if (selectedLevel == 2)
+            {
+                if (isMouseOver(mousePosition, { width - 230.f, 175.f }, { 190.f, 35.f }))
+                {
+                    binaryUsePostorder = !binaryUsePostorder;
+                    binaryAnswerInput.clear(); binaryInputField = 0;
+                    searchResult = binaryUsePostorder ? "Enter POSTORDER, using the given inorder." : "Enter PREORDER, using the given inorder.";
+                }
+                else if (isMouseOver(mousePosition, { width - 230.f, 220.f }, { 190.f, 38.f }))
+                    binaryInputField = 1;
+                else if (isMouseOver(mousePosition, { width - 230.f, 270.f }, { 190.f, 38.f }))
+                {
+                    binaryInputField = 0;
+                    int in[] = { 4, 2, 5, 1, 3 };
+                    if (!binaryUsePostorder && binaryAnswerInput == "12453")
+                    {
+                        int pre[] = { 1, 2, 4, 5, 3 };
+                        binaryTree.buildFromPreorderInorder(pre, in, 5);
+                        rebuildBinaryVisualTree(); binaryLevelSuccess = true;
+                        searchResult = "Correct! Tree reconstructed from Preorder + Inorder.";
+                    }
+                    else if (binaryUsePostorder && binaryAnswerInput == "45231")
+                    {
+                        int post[] = { 4, 5, 2, 3, 1 };
+                        binaryTree.buildFromPostorderInorder(post, in, 5);
+                        rebuildBinaryVisualTree(); binaryLevelSuccess = true;
+                        searchResult = "Correct! Tree reconstructed from Postorder + Inorder.";
+                    }
+                    else
+                    {
+                        binaryLevelSuccess = false;
+                        registerPenalty(1, 25);
+                        searchResult = "Not quite. Check the traversal order and try again.";
+                    }
+                }
+            }
+            else if (selectedLevel == 3)
+            {
+                if (isMouseOver(mousePosition, { width - 230.f, 175.f }, { 190.f, 35.f })) binaryInputField = 1;
+                else if (isMouseOver(mousePosition, { width - 230.f, 265.f }, { 190.f, 35.f })) binaryInputField = 2;
+                else if (isMouseOver(mousePosition, { width - 230.f, 215.f }, { 190.f, 35.f }))
+                {
+                    binaryInputField = 0;
+                    binaryHeightShown = (binaryHeightInput == "3");
+                    if (!binaryHeightShown) registerPenalty(1, 25);
+                    searchResult = binaryHeightShown ? "Height correct!" : "Incorrect height. Count levels from root to deepest leaf.";
+                }
+                else if (isMouseOver(mousePosition, { width - 230.f, 305.f }, { 190.f, 35.f }))
+                {
+                    binaryInputField = 0;
+                    binaryDiameterShown = (binaryDiameterInput == "4");
+                    if (!binaryDiameterShown) registerPenalty(1, 25);
+                    searchResult = binaryDiameterShown ? "Diameter correct!" : "Incorrect diameter. Count nodes on the longest path.";
+                }
+                binaryLevelSuccess = binaryHeightShown && binaryDiameterShown;
+                if (binaryLevelSuccess) searchResult = "Both measurements are correct. Vault unlocked!";
+            }
+            else if (selectedLevel == 4)
+            {
+                if (isMouseOver(mousePosition, { width - 230.f, 175.f }, { 190.f, 35.f })) binaryInputField = 1;
+                else if (isMouseOver(mousePosition, { width - 230.f, 265.f }, { 190.f, 35.f })) binaryInputField = 2;
+                else if (isMouseOver(mousePosition, { width - 230.f, 215.f }, { 190.f, 35.f }))
+                {
+                    binaryInputField = 0;
+                    binaryLcaShown = (binaryLcaInput == "2");
+                    if (!binaryLcaShown) registerPenalty(1, 25);
+                    searchResult = binaryLcaShown ? "Correct LCA!" : "Incorrect. Find the lowest node that is an ancestor of both 4 and 5.";
+                }
+                else if (isMouseOver(mousePosition, { width - 230.f, 305.f }, { 190.f, 35.f }))
+                {
+                    binaryInputField = 0;
+                    binaryPathShown = (binaryPathInput == "124");
+                    if (!binaryPathShown) registerPenalty(1, 25);
+                    searchResult = binaryPathShown ? "Correct path!" : "Incorrect path. Start at the root and end at node 4.";
+                }
+                binaryLevelSuccess = binaryLcaShown && binaryPathShown;
+                if (binaryLevelSuccess) searchResult = "LCA and path verified. Vault unlocked!";
+            }
+            else if (selectedLevel == 5)
+            {
+                if (!binaryMirrorDone)
+                {
+                    if (isMouseOver(mousePosition, { width - 230.f, 175.f }, { 190.f, 35.f })) binaryInputField = 1;
+                    else if (isMouseOver(mousePosition, { width - 230.f, 215.f }, { 190.f, 35.f }))
+                    {
+                        binaryInputField = 0;
+                        if (binaryMirrorInput == "13254")
+                        {
+                            binaryTree.mirror(); rebuildBinaryVisualTree();
+                            binaryMirrorDone = true; binaryMirrored = true;
+                            searchResult = "Correct mirrored traversal! Now decide whether the tree is symmetric.";
+                        }
+                        else
+                        {
+                            registerPenalty(1, 25);
+                            searchResult = "Incorrect mirrored preorder. Swap left and right at every node.";
+                        }
+                    }
+                }
+                else
+                {
+                    if (isMouseOver(mousePosition, { width - 230.f, 285.f }, { 90.f, 38.f }))
+                    {
+                        binarySymmetryChecked = true; binaryLevelSuccess = false;
+                        registerPenalty(1, 25);
+                        searchResult = "Incorrect. Inspect both sides as mirror images.";
+                    }
+                    else if (isMouseOver(mousePosition, { width - 130.f, 285.f }, { 90.f, 38.f }))
+                    {
+                        binarySymmetryChecked = true; binaryLevelSuccess = true;
+                        searchResult = "Correct! The mirrored tree is not symmetric.";
+                    }
+                }
+            }
         }
 
         else if (selectedAct == 3)
@@ -2282,10 +1921,10 @@ void Game::handleMouseClick(Vector2i mousePosition)
                             searchResult = "Correct! You repaired the RR imbalance with a left rotation.";
                         }
                         else
-                    {
-                        registerPenalty(1, 25);
-                        searchResult = "Rotation failed. Try the correct pivot and direction.";
-                    }
+                        {
+                            registerPenalty(1, 25);
+                            searchResult = "Rotation failed. Try the correct pivot and direction.";
+                        }
                     }
                 }
                 else if (isMouseOver(mousePosition, { width - 230.f, 280.f }, { 190.f, 38.f }))
@@ -3564,9 +3203,8 @@ void Game::rebuildBinaryVisualTree()
 
     float width = (float)window.getSize().x;
 
-    // Layout inside the central gameplay panel, then shift it to the panel centre.
     layoutEngine.calculatePositions(binaryVisualRoot, width * 0.5f, 200.f, 90.f);
-    shiftTree(binaryVisualRoot, width * 0.25f - width * 0.25f);
+    shiftTree(binaryVisualRoot, width * 0.25f);
 }
 
 
@@ -4469,52 +4107,11 @@ void Game::drawBinaryGameplay()
 
     drawPanel({ 20.f, 100.f }, { 230.f, 470.f });
     drawText("MISSION", { 40.f, 120.f }, 24);
-
-    if (selectedLevel == 1)
-    {
-        drawText("Visit each room in", { 40.f, 180.f }, 15);
-        drawText("all four traversal", { 40.f, 205.f }, 15);
-        drawText("orders.", { 40.f, 230.f }, 15);
-        drawText("Select a traversal", { 40.f, 275.f }, 14);
-        drawText("then click rooms in", { 40.f, 298.f }, 14);
-        drawText("the correct order.", { 40.f, 321.f }, 14);
-        drawText("Completed: " + to_string(binaryTraversalDone[0] + binaryTraversalDone[1] + binaryTraversalDone[2] + binaryTraversalDone[3]) + " / 4", { 40.f, 355.f }, 15);
-    }
-    else if (selectedLevel == 2)
-    {
-        drawText("Rebuild the room", { 40.f, 180.f }, 15);
-        drawText("layout by dragging", { 40.f, 205.f }, 15);
-        drawText("each token into its", { 40.f, 230.f }, 15);
-        drawText("correct tree position.", { 40.f, 255.f }, 15);
-        drawText("Inorder: 4 2 5 1 3", { 40.f, 300.f }, 14);
-    }
-    else if (selectedLevel == 3)
-    {
-        drawText("Select every room.", { 40.f, 180.f }, 15);
-        drawText("Enter its subtree", { 40.f, 205.f }, 15);
-        drawText("height (levels).", { 40.f, 230.f }, 15);
-        drawText("Then enter the tree", { 40.f, 275.f }, 15);
-        drawText("diameter (nodes).", { 40.f, 300.f }, 15);
-        drawText("Rooms done: " + to_string([&]() { int n = 0; for (int i = 0; i < binaryRoomCount; ++i) if (binaryRoomHeightDone[i]) ++n; return n; }()) + " / " + to_string(binaryRoomCount), { 40.f, 345.f }, 14);
-    }
-    else if (selectedLevel == 4)
-    {
-        drawText("Select two different", { 40.f, 180.f }, 15);
-        drawText("rooms, then select", { 40.f, 205.f }, 15);
-        drawText("their lowest common", { 40.f, 230.f }, 15);
-        drawText("ancestor (LCA).", { 40.f, 255.f }, 15);
-        drawText("Finally trace the", { 40.f, 300.f }, 15);
-        drawText("path between them.", { 40.f, 325.f }, 15);
-    }
-    else
-    {
-        drawText("Mirror the tree", { 40.f, 180.f }, 15);
-        drawText("from bottom to top.", { 40.f, 205.f }, 15);
-        drawText("Click rooms in", { 40.f, 250.f }, 15);
-        drawText("postorder, or use", { 40.f, 275.f }, 15);
-        drawText("the Auto operation.", { 40.f, 300.f }, 15);
-        drawText("Then check symmetry.", { 40.f, 345.f }, 14);
-    }
+    if (selectedLevel == 1) { drawText("Choose the correct", { 40.f,180.f }, 16); drawText("PREORDER traversal.", { 40.f,210.f }, 16); drawText("Root - Left - Right", { 40.f,260.f }, 15); }
+    else if (selectedLevel == 2) { drawText("Reconstruct the", { 40.f,180.f }, 17); drawText("tree from traversals.", { 40.f,210.f }, 16); drawText("Inorder: 4 2 5 1 3", { 40.f,260.f }, 14); }
+    else if (selectedLevel == 3) { drawText("Enter the tree's", { 40.f,180.f }, 16); drawText("height and diameter.", { 40.f,210.f }, 16); drawText("Height = levels", { 40.f,260.f }, 14); drawText("Diameter = nodes", { 40.f,285.f }, 14); }
+    else if (selectedLevel == 4) { drawText("Find the LCA of", { 40.f,180.f }, 16); drawText("nodes 4 and 5, then", { 40.f,210.f }, 16); drawText("enter the path to 4.", { 40.f,240.f }, 16); }
+    else { drawText("Enter the mirrored", { 40.f,180.f }, 16); drawText("preorder traversal.", { 40.f,210.f }, 16); drawText("Then judge symmetry.", { 40.f,240.f }, 16); }
 
     drawPanel({ 270.f, 100.f }, { width - 540.f, 470.f });
     drawText("TREE VISUALIZATION", { 290.f, 115.f }, 20);
@@ -4523,106 +4120,62 @@ void Game::drawBinaryGameplay()
     drawPanel({ width - 250.f, 100.f }, { 230.f, 470.f });
     if (selectedLevel == 1)
     {
-        drawText("TRAVERSAL MODE", { width - 230.f, 135.f }, 15);
-        drawButton("PREORDER", { width - 230.f, 165.f }, { 190.f, 32.f }, !binaryTraversalDone[0]);
-        drawButton("INORDER", { width - 230.f, 205.f }, { 190.f, 32.f }, !binaryTraversalDone[1]);
-        drawButton("POSTORDER", { width - 230.f, 245.f }, { 190.f, 32.f }, !binaryTraversalDone[2]);
-        drawButton("LEVEL ORDER", { width - 230.f, 285.f }, { 190.f, 32.f }, !binaryTraversalDone[3]);
-        drawText("Progress: " + to_string(binaryTraversalProgress[binaryTraversalMode]) + " / " + to_string(binaryTraversalCounts[binaryTraversalMode]), { width - 230.f, 340.f }, 13);
+        drawText("SELECT PREORDER", { width - 230.f,135.f }, 16);
+        drawButton("1 - 2 - 4 - 5 - 3", { width - 230.f,190.f }, { 190.f,38.f });
+        drawButton("4 - 2 - 5 - 1 - 3", { width - 230.f,240.f }, { 190.f,38.f });
+        drawButton("4 - 5 - 2 - 3 - 1", { width - 230.f,290.f }, { 190.f,38.f });
+        drawButton("1 - 2 - 3 - 4 - 5", { width - 230.f,340.f }, { 190.f,38.f });
     }
     else if (selectedLevel == 2)
     {
-        drawText("DRAG ROOM TOKENS", { width - 230.f, 135.f }, 14);
-        drawText("Tokens below -> slots", { width - 230.f, 160.f }, 12);
-        for (int i = 0; i < 5; ++i)
-        {
-            int tokenValues[5] = { 1, 2, 4, 5, 3 };
-            float x = 290.f + static_cast<float>(i) * 82.f;
-            RectangleShape token({ 48.f, 36.f });
-            token.setPosition({ x, 490.f });
-            token.setFillColor(binaryTokenUsed[i] ? Color(55, 65, 75) : Color(40, 95, 145));
-            token.setOutlineColor(Color::White);
-            token.setOutlineThickness(2.f);
-            window.draw(token);
-            drawText(to_string(tokenValues[i]), { x + 17.f, 498.f }, 17);
-        }
-        const Vector2f slotPositions[5] = {
-            { 471.f, 179.f }, { 376.f, 269.f }, { 566.f, 269.f },
-            { 329.f, 359.f }, { 424.f, 359.f }
-        };
-        for (int i = 0; i < 5; ++i)
-        {
-            RectangleShape slot({ 58.f, 42.f });
-            slot.setPosition(slotPositions[i]);
-            slot.setFillColor(binarySlotFilled[i] ? Color(35, 125, 80) : Color(22, 30, 43));
-            slot.setOutlineColor(Color(190, 200, 215));
-            slot.setOutlineThickness(2.f);
-            window.draw(slot);
-            if (binarySlotFilled[i])
-                drawText(to_string(binaryPlacedValues[i]), { slotPositions[i].x + 20.f, slotPositions[i].y + 8.f }, 18);
-        }
-        drawButton("RESET TOKENS", { width - 230.f, 460.f }, { 190.f, 35.f });
-        if (binaryDraggingToken)
-        {
-            CircleShape held(22.f);
-            held.setOrigin({ 22.f, 22.f });
-            held.setPosition(binaryDragPosition);
-            held.setFillColor(Color(225, 165, 55));
-            window.draw(held);
-            drawText(to_string(binaryDraggedToken), { binaryDragPosition.x - 6.f, binaryDragPosition.y - 10.f }, 17);
-        }
+        drawText("GIVEN INORDER: 4 2 5 1 3", { width - 230.f,130.f }, 12);
+        drawButton(binaryUsePostorder ? "MODE: POSTORDER" : "MODE: PREORDER", { width - 230.f,155.f }, { 190.f,35.f });
+        drawText("ENTER SEQUENCE", { width - 230.f,200.f }, 14);
+        RectangleShape box({ 190.f,35.f }); box.setPosition({ width - 230.f,220.f }); box.setFillColor(Color(18, 22, 35)); box.setOutlineColor(binaryInputField == 1 ? Color(70, 180, 240) : Color(100, 120, 145)); box.setOutlineThickness(2.f); window.draw(box);
+        drawText(binaryAnswerInput, { width - 220.f,227.f }, 17);
+        drawButton("CHECK & BUILD", { width - 230.f,270.f }, { 190.f,38.f });
     }
     else if (selectedLevel == 3)
     {
-        drawText("SELECT ROOM ON TREE", { width - 230.f, 135.f }, 13);
-        drawText("ROOM: " + (binarySelectedRoom < 0 ? string("none") : to_string(binarySelectedRoom)), { width - 230.f, 160.f }, 14);
-        RectangleShape h({ 190.f, 35.f });
-        h.setPosition({ width - 230.f, 175.f });
-        h.setFillColor(Color(18, 22, 35));
-        h.setOutlineColor(binaryInputField == 1 ? Color(70, 180, 240) : Color(100, 120, 145));
-        h.setOutlineThickness(2.f);
-        window.draw(h);
-        drawText(binaryHeightInput, { width - 220.f, 182.f }, 16);
-        drawButton("CHECK ROOM HEIGHT", { width - 230.f, 215.f }, { 190.f, 35.f });
-        drawText("DIAMETER (NODES)", { width - 230.f, 265.f }, 13);
-        RectangleShape d({ 190.f, 35.f });
-        d.setPosition({ width - 230.f, 290.f });
-        d.setFillColor(Color(18, 22, 35));
-        d.setOutlineColor(binaryInputField == 2 ? Color(70, 180, 240) : Color(100, 120, 145));
-        d.setOutlineThickness(2.f);
-        window.draw(d);
-        drawText(binaryDiameterInput, { width - 220.f, 297.f }, 16);
-        drawButton("CHECK DIAMETER", { width - 230.f, 335.f }, { 190.f, 35.f }, binaryHeightShown);
+        drawText("HEIGHT (LEVELS)", { width - 230.f,140.f }, 14);
+        RectangleShape h({ 190.f,35.f }); h.setPosition({ width - 230.f,175.f }); h.setFillColor(Color(18, 22, 35)); h.setOutlineColor(binaryInputField == 1 ? Color(70, 180, 240) : Color(100, 120, 145)); h.setOutlineThickness(2.f); window.draw(h); drawText(binaryHeightInput, { width - 220.f,182.f }, 16);
+        drawButton("CHECK HEIGHT", { width - 230.f,215.f }, { 190.f,35.f }, !binaryHeightShown);
+        drawText("DIAMETER (NODES)", { width - 230.f,240.f }, 14);
+        RectangleShape d({ 190.f,35.f }); d.setPosition({ width - 230.f,265.f }); d.setFillColor(Color(18, 22, 35)); d.setOutlineColor(binaryInputField == 2 ? Color(70, 180, 240) : Color(100, 120, 145)); d.setOutlineThickness(2.f); window.draw(d); drawText(binaryDiameterInput, { width - 220.f,272.f }, 16);
+        drawButton("CHECK DIAMETER", { width - 230.f,305.f }, { 190.f,35.f }, !binaryDiameterShown);
     }
     else if (selectedLevel == 4)
     {
-        drawText("ROOM A: " + (binaryLcaFirstRoom < 0 ? string("-") : to_string(binaryLcaFirstRoom)), { width - 230.f, 145.f }, 14);
-        drawText("ROOM B: " + (binaryLcaSecondRoom < 0 ? string("-") : to_string(binaryLcaSecondRoom)), { width - 230.f, 180.f }, 14);
-        drawText("LCA: " + (binaryLcaShown ? to_string(binaryLcaTarget) : string("select on tree")), { width - 230.f, 215.f }, 13);
-        drawText("PATH: " + to_string(binaryPathProgress) + " / " + to_string(binaryExpectedPathCount), { width - 230.f, 255.f }, 13);
+        drawText("LCA OF NODES 4 & 5", { width - 230.f,140.f }, 13);
+        RectangleShape a({ 190.f,35.f }); a.setPosition({ width - 230.f,175.f }); a.setFillColor(Color(18, 22, 35)); a.setOutlineColor(binaryInputField == 1 ? Color(70, 180, 240) : Color(100, 120, 145)); a.setOutlineThickness(2.f); window.draw(a); drawText(binaryLcaInput, { width - 220.f,182.f }, 16);
+        drawButton("CHECK LCA", { width - 230.f,215.f }, { 190.f,35.f }, !binaryLcaShown);
+        drawText("PATH TO NODE 4", { width - 230.f,240.f }, 14);
+        RectangleShape b({ 190.f,35.f }); b.setPosition({ width - 230.f,265.f }); b.setFillColor(Color(18, 22, 35)); b.setOutlineColor(binaryInputField == 2 ? Color(70, 180, 240) : Color(100, 120, 145)); b.setOutlineThickness(2.f); window.draw(b); drawText(binaryPathInput, { width - 220.f,272.f }, 16);
+        drawButton("CHECK PATH", { width - 230.f,305.f }, { 190.f,35.f }, !binaryPathShown);
     }
     else
     {
-        drawText("BOTTOM-UP MIRROR", { width - 230.f, 145.f }, 14);
-        drawText("Progress: " + to_string(binaryMirrorProgress) + " / " + to_string(binaryMirrorOrderCount), { width - 230.f, 180.f }, 13);
         if (!binaryMirrorDone)
-            drawButton("AUTO MIRROR", { width - 230.f, 215.f }, { 190.f, 35.f });
+        {
+            drawText("MIRRORED PREORDER", { width - 230.f,145.f }, 13);
+            RectangleShape m({ 190.f,35.f }); m.setPosition({ width - 230.f,175.f }); m.setFillColor(Color(18, 22, 35)); m.setOutlineColor(binaryInputField == 1 ? Color(70, 180, 240) : Color(100, 120, 145)); m.setOutlineThickness(2.f); window.draw(m); drawText(binaryMirrorInput, { width - 220.f,182.f }, 16);
+            drawButton("VERIFY & MIRROR", { width - 230.f,215.f }, { 190.f,35.f });
+        }
         else
         {
-            drawText("IS IT SYMMETRIC?", { width - 230.f, 245.f }, 13);
-            drawButton("YES", { width - 230.f, 285.f }, { 90.f, 38.f });
-            drawButton("NO", { width - 130.f, 285.f }, { 90.f, 38.f });
+            drawText("IS THE TREE SYMMETRIC?", { width - 230.f,235.f }, 13);
+            drawButton("YES", { width - 230.f,285.f }, { 90.f,38.f });
+            drawButton("NO", { width - 130.f,285.f }, { 90.f,38.f });
         }
     }
-
     if (settings.hintsEnabled)
     {
-        drawText("HINT", { 40.f, 405.f }, 16);
-        drawText(getCurrentLevelHint(), { 40.f, 430.f }, 12);
+        drawText("HINT", { 40.f, 365.f }, 16);
+        drawText(getCurrentLevelHint(), { 40.f, 390.f }, 13);
     }
-    drawText(searchResult, { width - 230.f, 385.f }, 11);
-    drawButton("COMPLETE LEVEL", { 800.f, 620.f }, { 170.f, 50.f }, binaryLevelSuccess);
-    drawButton("BACK", { 30.f, 620.f }, { 150.f, 50.f });
+    drawText(searchResult, { width - 230.f,365.f }, 12);
+    drawButton("COMPLETE LEVEL", { 800.f,620.f }, { 170.f,50.f }, binaryLevelSuccess);
+    drawButton("BACK", { 30.f,620.f }, { 150.f,50.f });
 }
 
 
