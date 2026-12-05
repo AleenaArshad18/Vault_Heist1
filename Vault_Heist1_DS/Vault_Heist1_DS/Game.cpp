@@ -156,8 +156,8 @@ void Game::handleBinaryGameplayRelease(Vector2i mousePosition)
     binaryDraggingToken = false;
     int slot = -1;
     const Vector2f slotPositions[5] = {
-        { 471.f, 179.f }, { 346.f, 269.f }, { 596.f, 269.f },
-        { 283.f, 359.f }, { 408.f, 359.f }
+        { 501.f, 179.f }, { 391.f, 269.f }, { 611.f, 269.f },
+        { 336.f, 359.f }, { 446.f, 359.f }
     };
     for (int i = 0; i < 5; ++i)
     {
@@ -191,18 +191,21 @@ void Game::handleBinaryGameplayRelease(Vector2i mousePosition)
 
         if (valid)
         {
-            int preorder[5] = { 1, 2, 4, 5, 3 };
-            int inorder[5] = { 4, 2, 5, 1, 3 };
-            if (currentLevelDefinitionLoaded &&
-                currentLevelDefinition.initialCount == 5 &&
-                currentLevelDefinition.secondaryCount == 5)
+            int preorder[5] =
             {
-                binaryTree.buildFromPreorderInorder(
-                    currentLevelDefinition.initialValues,
-                    currentLevelDefinition.secondaryValues, 5);
-            }
-            else
-                binaryTree.buildFromPreorderInorder(preorder, inorder, 5);
+                binaryPlacedValues[0],
+                binaryPlacedValues[1],
+                binaryPlacedValues[3],
+                binaryPlacedValues[4],
+                binaryPlacedValues[2]
+            };
+            int defaultInorder[5] = { 4, 2, 5, 1, 3 };
+            int* inorder = defaultInorder;
+            if (currentLevelDefinitionLoaded &&
+                currentLevelDefinition.secondaryCount == 5)
+                inorder = currentLevelDefinition.secondaryValues;
+
+            binaryTree.buildFromPreorderInorder(preorder, inorder, 5);
 
             rebuildBinaryVisualTree();
             binaryReconstructionDone = true;
@@ -329,6 +332,7 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
             {
                 binaryRoomHeightDone[index] = true;
                 binaryRoomHeightEntered[index] = binaryRoomHeightExpected[index];
+                highlightNode(binaryVisualRoot, binarySelectedRoom);
                 searchResult = "Correct height for room " + to_string(binarySelectedRoom) + ".";
             }
             else
@@ -4527,8 +4531,8 @@ void Game::drawBinaryGameplay()
             drawText(to_string(tokenValues[i]), { x + 17.f, 498.f }, 17);
         }
         const Vector2f slotPositions[5] = {
-            { 471.f, 179.f }, { 346.f, 269.f }, { 596.f, 269.f },
-            { 283.f, 359.f }, { 408.f, 359.f }
+            { 501.f, 179.f }, { 391.f, 269.f }, { 611.f, 269.f },
+            { 336.f, 359.f }, { 446.f, 359.f }
         };
         for (int i = 0; i < 5; ++i)
         {
