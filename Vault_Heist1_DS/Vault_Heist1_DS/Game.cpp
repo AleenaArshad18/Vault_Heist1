@@ -679,7 +679,7 @@ void Game::update()
         {
             endlessOperationTimer = 0.f;
             int value = randomGenerator.nextInt(10, 99);
-            bool doInsert = endlessValueCount < 3 || randomGenerator.nextInt(0, 99) < 58;
+            bool doInsert = endlessValueCount < 3 || randomGenerator.nextInt(0, 99) < 58;\n            if (endlessValueCount >= 80) doInsert = false;
             if (doInsert && endlessValueCount < 256)
             {
                 avlTree.insert(value);
@@ -702,7 +702,7 @@ void Game::update()
             rebuildAVLVisualTree();
             endlessOperationInterval = 2.5f - (endlessElapsed / 90.f);
             if (endlessOperationInterval < 0.55f) endlessOperationInterval = 0.55f;
-            if (!avlTree.isBalanced() || endlessValueCount >= 255)
+            if (!avlTree.isBalanced() || endlessValueCount >= 80 || (endlessValueCount == 0 && endlessOperations > 12))
             {
                 stopEndlessMode();
             }
@@ -870,11 +870,11 @@ void Game::handleMouseClick(Vector2i mousePosition)
 
     if (currentScreen == MAIN_MENU)
     {
-        if (isMouseOver(mousePosition, { centerX - 150.f, 260.f }, { 300.f, 55.f }))
+        if (isMouseOver(mousePosition, { centerX - 150.f, 225.f }, { 300.f, 48.f }))
         {
             currentScreen = CAMPAIGN_MAP;
         }
-        else if (isMouseOver(mousePosition, { centerX - 150.f, 335.f }, { 300.f, 55.f }))
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 345.f }, { 300.f, 48.f }))
         {
             resetSandbox();
             currentScreen = SANDBOX;
@@ -5770,7 +5770,7 @@ void Game::startEndlessMode()
 void Game::stopEndlessMode()
 {
     endlessActive = false;
-    int survivalBonus = static_cast<int>(endlessElapsed) * 2;
+    int survivalBonus = static_cast<int>(endlessElapsed) * 2;\n    std::ofstream endlessFile("endless_scores.txt", std::ios::app);\n    if (endlessFile) endlessFile << static_cast<int>(endlessElapsed) << " " << endlessScore << " " << endlessOperations << " " << campaignRandomSeed << std::endl;
     endlessScore += survivalBonus;
     if (endlessScore > endlessBestScore) endlessBestScore = endlessScore;
     endlessMessage = "Run ended. Survival: " + to_string(static_cast<int>(endlessElapsed)) +
