@@ -261,6 +261,9 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
             }
         }
 
+        if (binaryTraversalDone[binaryTraversalMode])
+            return;
+
         VisualNode* selected = findClickedNode(binaryVisualRoot, mousePosition);
         if (selected)
         {
@@ -464,7 +467,7 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
         if (!binaryMirrorDone && isMouseOver(mousePosition, { width - 230.f, 215.f }, { 190.f, 35.f }))
         {
             binaryMirrorAutoUsed = true;
-            for (int i = 0; i < binaryMirrorOrderCount; ++i)
+            for (int i = binaryMirrorProgress; i < binaryMirrorOrderCount; ++i)
             {
                 binaryTree.mirrorNode(binaryMirrorOrder[i]);
                 binaryMirrorNodeDone[i] = true;
