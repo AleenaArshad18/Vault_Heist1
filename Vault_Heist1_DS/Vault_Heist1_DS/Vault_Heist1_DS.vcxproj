@@ -146,7 +146,6 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="AnimationController.cpp" />
-    <ClCompile Include="CampaignSave.cpp" />
     <ClCompile Include="GameSettings.cpp" />
     <ClCompile Include="SeededRandom.cpp" />
     <ClCompile Include="LevelRepository.cpp" />
@@ -161,7 +160,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AnimationController.h" />
-    <ClInclude Include="CampaignSave.h" />
     <ClInclude Include="GameSettings.h" />
     <ClInclude Include="SeededRandom.h" />
     <ClInclude Include="LevelRepository.h" />
@@ -174,6 +172,11 @@
     <ClInclude Include="MaxHeap.h" />
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="VisualNode.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="levels\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
