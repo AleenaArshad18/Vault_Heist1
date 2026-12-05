@@ -370,6 +370,7 @@ void Game::registerPenalty(int additionalAlarm, int pointDeduction)
 
     penaltyPoints += pointDeduction;
 
+    if (additionalAlarm < 1) additionalAlarm = 1;
     registerAlarmStep(additionalAlarm);
 }
 
@@ -377,9 +378,9 @@ void Game::registerPenalty(int additionalAlarm, int pointDeduction)
 void Game::drawScoringHUD()
 {
     string hud =
-        "STEPS: " + to_string(alarmSteps) +
+        "ALARM: " + to_string(alarmSteps) +
         " / " + to_string(alarmCapacity) +
-        "    OPTIMAL: " + to_string(optimalSteps) +
+        "    OPTIMAL STEPS: " + to_string(optimalSteps) +
         "    SCORE: " + to_string(playerScore);
 
     drawText(hud, { 270.f, 82.f }, 13);
@@ -1615,23 +1616,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 }
             }
 
-            // HINT - only available when enabled in Settings
-            else if (settings.hintsEnabled &&
-                isMouseOver(mousePosition, { 410.f, 620.f }, { 150.f, 50.f }))
-            {
-                if (selectedLevel == 1)
-                    hintMessage = "Compare the target with the current node. Smaller = LEFT; larger = RIGHT.";
-                else if (selectedLevel == 2)
-                    hintMessage = "Start at the root. Follow smaller-left and larger-right until an empty child is found.";
-                else if (selectedLevel == 3)
-                    hintMessage = "Deletion has 3 cases: leaf, one child, or two children (use the inorder successor for two).";
-                else if (selectedLevel == 4)
-                    hintMessage = "If a node is below the range, skip its left subtree. If above, skip its right subtree.";
-                else
-                    hintMessage = "A BST can become skewed if values are inserted in sorted order. Compare each new value.";
-            }
-
-            // LEVEL 1 - SEARCH HEIST
+Remove click hint            // LEVEL 1 - SEARCH HEIST
             else if (selectedLevel == 1)
             {
                 handleBSTLevel1Click(mousePosition);
@@ -1688,7 +1673,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
                     isMouseOver(mousePosition, { width - 230.f, 340.f }, { 190.f, 38.f }))
                 {
                     binaryLevelSuccess = false;
-                    registerPenalty(0, 0);
+                    registerPenalty(1, 25);
                     searchResult = "Incorrect. Preorder is Root, Left, Right.";
                 }
             }
@@ -1722,7 +1707,9 @@ void Game::handleMouseClick(Vector2i mousePosition)
                     }
                     else
                     {
-                        binaryLevelSuccess = false; searchResult = "Not quite. Check the traversal order and try again.";
+                        binaryLevelSuccess = false;
+                        registerPenalty(1, 25);
+                        searchResult = "Not quite. Check the traversal order and try again.";
                     }
                 }
             }
@@ -1734,12 +1721,14 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 {
                     binaryInputField = 0;
                     binaryHeightShown = (binaryHeightInput == "3");
+                    if (!binaryHeightShown) registerPenalty(1, 25);
                     searchResult = binaryHeightShown ? "Height correct!" : "Incorrect height. Count levels from root to deepest leaf.";
                 }
                 else if (isMouseOver(mousePosition, { width - 230.f, 305.f }, { 190.f, 35.f }))
                 {
                     binaryInputField = 0;
                     binaryDiameterShown = (binaryDiameterInput == "4");
+                    if (!binaryDiameterShown) registerPenalty(1, 25);
                     searchResult = binaryDiameterShown ? "Diameter correct!" : "Incorrect diameter. Count nodes on the longest path.";
                 }
                 binaryLevelSuccess = binaryHeightShown && binaryDiameterShown;
@@ -1753,12 +1742,14 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 {
                     binaryInputField = 0;
                     binaryLcaShown = (binaryLcaInput == "2");
+                    if (!binaryLcaShown) registerPenalty(1, 25);
                     searchResult = binaryLcaShown ? "Correct LCA!" : "Incorrect. Find the lowest node that is an ancestor of both 4 and 5.";
                 }
                 else if (isMouseOver(mousePosition, { width - 230.f, 305.f }, { 190.f, 35.f }))
                 {
                     binaryInputField = 0;
                     binaryPathShown = (binaryPathInput == "124");
+                    if (!binaryPathShown) registerPenalty(1, 25);
                     searchResult = binaryPathShown ? "Correct path!" : "Incorrect path. Start at the root and end at node 4.";
                 }
                 binaryLevelSuccess = binaryLcaShown && binaryPathShown;
@@ -1778,7 +1769,11 @@ void Game::handleMouseClick(Vector2i mousePosition)
                             binaryMirrorDone = true; binaryMirrored = true;
                             searchResult = "Correct mirrored traversal! Now decide whether the tree is symmetric.";
                         }
-                        else { searchResult = "Incorrect mirrored preorder. Swap left and right at every node."; }
+                        else
+                        {
+                            registerPenalty(1, 25);
+                            searchResult = "Incorrect mirrored preorder. Swap left and right at every node.";
+                        }
                     }
                 }
                 else
@@ -1786,6 +1781,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
                     if (isMouseOver(mousePosition, { width - 230.f, 285.f }, { 90.f, 38.f }))
                     {
                         binarySymmetryChecked = true; binaryLevelSuccess = false;
+                        registerPenalty(1, 25);
                         searchResult = "Incorrect. Inspect both sides as mirror images.";
                     }
                     else if (isMouseOver(mousePosition, { width - 130.f, 285.f }, { 90.f, 38.f }))
@@ -1829,6 +1825,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
                         int expectedBF = stoi(searchInput);
                         int actualBF = avlTree.balanceFactor(50);
                         avlBalanceFactorChecked = (actualBF != 999 && expectedBF == actualBF);
+                        if (!avlBalanceFactorChecked) registerPenalty(1, 25);
                         searchResult = avlBalanceFactorChecked ? "Correct! Node 50 has balance factor 0." : "Incorrect. Recheck the left and right subtree heights of node 50.";
                         searchInput.clear();
                     }
@@ -1862,7 +1859,11 @@ void Game::handleMouseClick(Vector2i mousePosition)
                             avlSingleRotationDone = true;
                             searchResult = "Correct! You repaired the RR imbalance with a left rotation.";
                         }
-                        else searchResult = "Rotation failed. Try the correct pivot and direction.";
+                        else
+                    {
+                        registerPenalty(1, 25);
+                        searchResult = "Rotation failed. Try the correct pivot and direction.";
+                    }
                     }
                 }
                 else if (isMouseOver(mousePosition, { width - 230.f, 280.f }, { 190.f, 38.f }))
@@ -1953,6 +1954,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 {
                     searchInputActive = false;
                     avlKthDone = (searchInput == "40");
+                    if (!avlKthDone) registerPenalty(1, 25);
                     searchResult = avlKthDone ? "Correct! The 3rd smallest value is 40." : "Incorrect. Enter the 3rd smallest value.";
                     searchInput.clear();
                 }
@@ -1960,6 +1962,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 {
                     searchInputActive = false;
                     avlRankDone = (searchInput == "5");
+                    if (!avlRankDone) registerPenalty(1, 25);
                     searchResult = avlRankDone ? "Correct! Five values are less than or equal to 60." : "Incorrect. Enter the rank of 60.";
                     searchInput.clear();
                 }
@@ -1967,6 +1970,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 {
                     searchInputActive = false;
                     avlRangeDone = (searchInput == "5");
+                    if (!avlRangeDone) registerPenalty(1, 25);
                     searchResult = avlRangeDone ? "Correct! There are 5 values in [20, 60]." : "Incorrect. Enter the count in the range [20, 60].";
                     searchInput.clear();
                 }
@@ -2376,12 +2380,14 @@ void Game::drawGameplay()
         drawButton("BACK", { 30.f, 620.f }, { 150.f, 50.f });
         drawButton("UNDO", { 220.f, 620.f }, { 150.f, 50.f });
         if (settings.hintsEnabled)
-            drawButton("HINT", { 410.f, 620.f }, { 150.f, 50.f });
-        drawButton("RESET", { 600.f, 620.f }, { 150.f, 50.f });
+            drawButton("RESET", { 600.f, 620.f }, { 150.f, 50.f });
         drawButton("COMPLETE LEVEL", { 800.f, 620.f }, { 170.f, 50.f },
             bstLevelSuccess);
-        if (!hintMessage.empty())
-            drawText(hintMessage, { width - 230.f, 535.f }, 12);
+        if (settings.hintsEnabled)
+        {
+            drawText("HINT", { 40.f, 390.f }, 16);
+            drawText(getCurrentLevelHint(), { 40.f, 415.f }, 13);
+        }
     }
 
     // ACT 3 - AVL TREE
@@ -3616,7 +3622,7 @@ void Game::drawHeapGameplay()
     drawText("LEVEL " + to_string(selectedLevel), { 800.f, 35.f }, 22);
 
     // Mission instructions
-    drawPanel({ 20.f, 100.f }, { 230.f, 150.f });
+    drawPanel({ 20.f, 100.f }, { 230.f, 470.f });
     drawText("MISSION", { 40.f, 115.f }, 22);
 
     if (selectedLevel == 1)
@@ -3645,6 +3651,12 @@ void Game::drawHeapGameplay()
     {
         drawText("Build a heap, then", { 40.f, 160.f }, 16);
         drawText("perform Heap Sort.", { 40.f, 185.f }, 16);
+    }
+
+    if (settings.hintsEnabled)
+    {
+        drawText("HINT", { 40.f, 280.f }, 16);
+        drawText(getCurrentLevelHint(), { 40.f, 305.f }, 13);
     }
 
     // Tree visualization
@@ -4087,6 +4099,11 @@ void Game::drawBinaryGameplay()
             drawButton("NO", { width - 130.f,285.f }, { 90.f,38.f });
         }
     }
+    if (settings.hintsEnabled)
+    {
+        drawText("HINT", { 40.f, 365.f }, 16);
+        drawText(getCurrentLevelHint(), { 40.f, 390.f }, 13);
+    }
     drawText(searchResult, { width - 230.f,365.f }, 12);
     drawButton("COMPLETE LEVEL", { 800.f,620.f }, { 170.f,50.f }, binaryLevelSuccess);
     drawButton("BACK", { 30.f,620.f }, { 150.f,50.f });
@@ -4186,6 +4203,11 @@ void Game::drawAVLGameplay()
         (avlTree.isBalanced() ? " | AVL balanced" : " | Not balanced"),
         { width - 230.f, 390.f }, 12);
     drawText(searchResult, { width - 230.f, 425.f }, 12);
+    if (settings.hintsEnabled)
+    {
+        drawText("HINT", { 40.f, 335.f }, 16);
+        drawText(getCurrentLevelHint(), { 40.f, 360.f }, 13);
+    }
     drawButton("BACK", { 30.f, 620.f }, { 150.f, 50.f });
     drawButton("COMPLETE LEVEL", { 800.f, 620.f }, { 170.f, 50.f }, avlLevelSuccess);
 }
@@ -4393,6 +4415,7 @@ void Game::moveBSTLeft()
     if (bstSearchTarget >= bstCurrentNode->data)
     {
         searchResult = "Wrong direction! Choose RIGHT.";
+        registerPenalty(1, 25);
         return;
     }
 
@@ -4438,6 +4461,7 @@ void Game::moveBSTRight()
     if (bstSearchTarget <= bstCurrentNode->data)
     {
         searchResult = "Wrong direction! Choose LEFT.";
+        registerPenalty(1, 25);
         return;
     }
 
@@ -4589,6 +4613,7 @@ void Game::handleRangeDecision(int decision)
     if (decision != rangeDecisionType)
     {
         rangeWrongDecisions++;
+        registerPenalty(1, 25);
         searchResult = "Incorrect decision! Try again.";
         return;
     }
@@ -5288,6 +5313,7 @@ void Game::handleBSTLevel3Click(Vector2i mousePosition)
         if (bstDeleteCaseSelected != actualCase + 1)
         {
             searchResult = "Incorrect deletion case. Try again.";
+            registerPenalty(1, 25);
             bstDeleteCaseSelected = 0;
             return;
         }
@@ -5641,6 +5667,7 @@ void Game::moveBSTInsertLeft()
     if (bstInsertValue >= bstInsertCurrentNode->data)
     {
         searchResult = "Wrong direction! Choose RIGHT.";
+        registerPenalty(1, 25);
         return;
     }
 
@@ -5674,6 +5701,7 @@ void Game::moveBSTInsertRight()
     if (bstInsertValue <= bstInsertCurrentNode->data)
     {
         searchResult = "Wrong direction! Choose LEFT.";
+        registerPenalty(1, 25);
         return;
     }
 
@@ -5984,6 +6012,42 @@ void Game::stopEndlessMode()
         " sec | Score: " + to_string(endlessScore);
 
     rebuildAVLVisualTree();
+}
+
+
+string Game::getCurrentLevelHint() const
+{
+    if (selectedAct == 1)
+    {
+        if (selectedLevel == 1) return "Preorder: ROOT, then LEFT, then RIGHT.";
+        if (selectedLevel == 2) return "First preorder value is root; inorder splits left and right subtrees.";
+        if (selectedLevel == 3) return "Height counts levels; diameter counts nodes on the longest path.";
+        if (selectedLevel == 4) return "LCA is the lowest shared ancestor. Trace root to the target for its path.";
+        return "Mirror the tree by swapping LEFT and RIGHT at every node.";
+    }
+    if (selectedAct == 2)
+    {
+        if (selectedLevel == 1) return "Compare target: smaller = LEFT, larger = RIGHT.";
+        if (selectedLevel == 2) return "Compare the new value at each node until its correct empty child position.";
+        if (selectedLevel == 3) return "Deletion: leaf = 0 children; one-child = 1; two-child = use inorder successor.";
+        if (selectedLevel == 4) return "Below range: prune LEFT. Above range: prune RIGHT. Inside: inspect both sides.";
+        return "Sorted insertions make a BST skewed. Compare each value and follow the correct side.";
+    }
+    if (selectedAct == 3)
+    {
+        if (selectedLevel == 1) return "Balance factor = height(LEFT) - height(RIGHT); valid values: -1, 0, +1.";
+        if (selectedLevel == 2) return "RR imbalance needs LEFT rotation; LL imbalance needs RIGHT rotation.";
+        if (selectedLevel == 3) return "LR = LEFT rotation on child, then RIGHT on root. RL is the opposite.";
+        if (selectedLevel == 4) return "Insert/delete like a BST, then rebalance ancestors while returning to root.";
+        return "Kth uses subtree sizes; rank counts values <= x; range count counts values in [low, high].";
+    }
+    if (selectedAct == 4)
+    {
+        if (selectedLevel == 1 || selectedLevel == 2) return "Max Heap rule: every parent must be >= both children.";
+        if (selectedLevel == 3 || selectedLevel == 4) return "Swap ROOT with LAST, remove LAST, then swap with the LARGER child.";
+        return "Build a Max Heap, then repeatedly move the maximum to the sorted region.";
+    }
+    return "Read the mission and complete the displayed task.";
 }
 
 void Game::drawSettings()
