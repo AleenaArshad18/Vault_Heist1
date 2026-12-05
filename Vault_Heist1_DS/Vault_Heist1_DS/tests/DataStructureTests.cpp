@@ -22,6 +22,23 @@ static void testBinaryTree()
     tree.inorderRecursive(recursive, recursiveCount);
     assert(recursiveCount == 5 && recursive[0] == 4 && recursive[4] == 3);
     assert(tree.height() == 3 && tree.diameter() == 4);
+
+    assert(tree.LCA(4, 5) == 2);
+    int pathToFour[8] = {}, pathLength = 0;
+    assert(tree.pathTo(4, pathToFour, pathLength));
+    assert(pathLength == 3);
+    assert(pathToFour[0] == 1 && pathToFour[1] == 2 && pathToFour[2] == 4);
+
+    const int postorderForMirror[] = { 4, 5, 2, 3, 1 };
+    for (int i = 0; i < 5; ++i)
+        assert(tree.mirrorNode(postorderForMirror[i]));
+
+    tree.preorderRecursive(recursive, recursiveCount);
+    const int expectedMirroredPreorder[] = { 1, 3, 2, 5, 4 };
+    assert(recursiveCount == 5);
+    for (int i = 0; i < 5; ++i)
+        assert(recursive[i] == expectedMirroredPreorder[i]);
+    assert(!tree.isSymmetric());
 }
 
 static void testBST()
