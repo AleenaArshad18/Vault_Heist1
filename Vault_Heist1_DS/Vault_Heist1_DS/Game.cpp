@@ -196,6 +196,9 @@ Game::Game() : sandboxHeap(20), maxHeap(10)
     positionGameplayTree();;
     loadLeaderboard();
     settingsManager.load(settings);
+    if (settings.animationSpeed == 0) animationController.setSpeed(0.5f);
+    else if (settings.animationSpeed == 1) animationController.setSpeed(1.0f);
+    else animationController.setSpeed(2.0f);
     randomGenerator.setSeed(campaignRandomSeed);
     campaignSave.load(levelStars, levelScores, levelCompleted, actUnlocked, levelUnlocked, playerScore, finalVaultUnlocked, selectedAct, selectedLevel, campaignRandomSeed);
     randomGenerator.setSeed(campaignRandomSeed);
@@ -691,47 +694,22 @@ void Game::update()
     {
         endlessElapsed += deltaTime;
         endlessOperationTimer += deltaTime;
+
         if (endlessOperationTimer >= endlessOperationInterval)
         {
-            endlessOperationTimer = 0.f;
-            int value = randomGenerator.nextInt(10, 99);
-            for (int attempt = 0; attempt < 100; ++attempt)
-            {
-                bool duplicate = false;
-                for (int i = 0; i < endlessValueCount; ++i)
-                    if (endlessValues[i] == value) duplicate = true;
-                if (!duplicate) break;
-                value = randomGenerator.nextInt(10, 99);
-            }
-            bool doInsert = endlessValueCount < 3 || randomGenerator.nextInt(0, 99) < 58;
-            if (endlessValueCount >= 80) doInsert = false;
-            if (doInsert && endlessValueCount < 256)
-            {
-                avlTree.insert(value);
-                endlessValues[endlessValueCount++] = value;
-                endlessMessage = "Security inserted " + to_string(value) + ". AVL auto-balanced.";
-                endlessOperations++;
-                endlessScore += 10;
-            }
-            else if (endlessValueCount > 0)
-            {
-                int index = randomGenerator.nextInt(0, endlessValueCount - 1);
-                int removed = endlessValues[index];
-                avlTree.remove(removed);
-                for (int i = index; i < endlessValueCount - 1; ++i) endlessValues[i] = endlessValues[i + 1];
-                --endlessValueCount;
-                endlessMessage = "Security removed " + to_string(removed) + ". AVL rebalanced.";
-                endlessOperations++;
-                endlessScore += 15;
-            }
-            rebuildAVLVisualTree();
-            endlessOperationInterval = 2.5f - (endlessElapsed / 90.f);
-            if (endlessOperationInterval < 0.55f) endlessOperationInterval = 0.55f;
-            if (!avlTree.isBalanced() || endlessValueCount >= 80 || (endlessValueCount == 0 && endlessOperations > 12))
-            {
+            endlessAlarm++;
+            endlessMessage = "Time expired. Alarm " + to_string(endlessAlarm) + " / 5.";
+            endlessInput.clear();
+
+            if (endlessAlarm >= 5)
                 stopEndlessMode();
-            }
+            else
+                createEndlessChallenge();
         }
+
+        endlessOperationInterval = 7.f - (endlessElapsed / 35.f);
+        if (endlessOperationInterval < 2.f)
+            endlessOperationInterval = 2.f;
     }
     if (currentScreen == GAMEPLAY && levelFailedByAlarm)
     {
@@ -912,10 +890,14 @@ void Game::handleMouseClick(Vector2i mousePosition)
     }
     else if (currentScreen == ENDLESS_SCREEN)
     {
-        if (isMouseOver(mousePosition, { 30.f, 620.f }, { 190.f, 50.f }))
+        if (isMouseOver(mousePosition, { 30.f, 630.f }, { 190.f, 42.f }))
         {
             stopEndlessMode();
             currentScreen = MAIN_MENU;
+        }
+        else if (isMouseOver(mousePosition, { 370.f, 582.f }, { 155.f, 45.f }))
+        {
+            submitEndlessAnswer();
         }
     }
     else if (currentScreen == CAMPAIGN_MAP)
@@ -3964,11 +3946,6 @@ void Game::replayHeapLevel()
 
 void Game::addHeapEvent(string event)
 {
-    if (event != "UNDO" && event != "REPLAY")
-    {
-        registerAlarmStep(1);
-    }
-
     if (heapEventCount >= MAX_HEAP_ANIMATION_STEPS)
     {
         return;
@@ -5824,27 +5801,166 @@ void Game::saveCampaign()
         selectedLevel, campaignRandomSeed);
 }
 
+void Game::createEndlessChallenge()
+{
+    if (endlessValueCount == 0)
+        endlessPendingInsert = true;
+    else
+        endlessPendingInsert = randomGenerator.nextInt(0, 99) < 55;
+
+    if (endlessPendingInsert)
+    {
+        int value = randomGenerator.nextInt(10, 99);
+        bool duplicate = true;
+        for (int attempt = 0; attempt < 200 && duplicate; ++attempt)
+        {
+            duplicate = false;
+            for (int i = 0; i < endlessValueCount; ++i)
+            {
+                if (endlessValues[i] == value)
+                {
+                    duplicate = true;
+                    value = randomGenerator.nextInt(10, 99);
+                    break;
+                }
+            }
+        }
+        endlessPendingValue = value;
+        endlessMessage = "TASK: INSERT " + to_string(endlessPendingValue) +
+            ". Type the exact value and press APPLY.";
+    }
+    else
+    {
+        int index = randomGenerator.nextInt(0, endlessValueCount - 1);
+        endlessPendingValue = endlessValues[index];
+        endlessMessage = "TASK: DELETE " + to_string(endlessPendingValue) +
+            ". Type the exact value and press APPLY.";
+    }
+
+    endlessInput.clear();
+    endlessChallengeActive = true;
+    endlessOperationTimer = 0.f;
+}
+
+void Game::submitEndlessAnswer()
+{
+    if (!endlessActive || !endlessChallengeActive)
+        return;
+
+    if (endlessInput.empty())
+    {
+        endlessMessage = "Enter the requested value first.";
+        return;
+    }
+
+    int enteredValue = -1;
+    try { enteredValue = stoi(endlessInput); }
+    catch (...) { enteredValue = -1; }
+
+    if (enteredValue != endlessPendingValue)
+    {
+        endlessAlarm++;
+        endlessMessage = "Incorrect value. Alarm " + to_string(endlessAlarm) + " / 5.";
+        endlessInput.clear();
+        if (endlessAlarm >= 5)
+        {
+            stopEndlessMode();
+            return;
+        }
+        createEndlessChallenge();
+        return;
+    }
+
+    string rotationMessage;
+    if (endlessPendingInsert)
+    {
+        if (endlessValueCount >= 250)
+        {
+            endlessAlarm++;
+            endlessMessage = "Tree capacity reached. Alarm increased.";
+        }
+        else
+        {
+            avlTree.insert(endlessPendingValue);
+            endlessValues[endlessValueCount++] = endlessPendingValue;
+            rotationMessage = avlTree.getLastRotation();
+            endlessScore += 15;
+            endlessOperations++;
+            endlessMessage = "Correct insertion. ";
+        }
+    }
+    else
+    {
+        avlTree.remove(endlessPendingValue);
+        int foundIndex = -1;
+        for (int i = 0; i < endlessValueCount; ++i)
+            if (endlessValues[i] == endlessPendingValue) { foundIndex = i; break; }
+
+        if (foundIndex >= 0)
+        {
+            for (int i = foundIndex; i < endlessValueCount - 1; ++i)
+                endlessValues[i] = endlessValues[i + 1];
+            endlessValueCount--;
+        }
+
+        rotationMessage = avlTree.getLastRotation();
+        endlessScore += 20;
+        endlessOperations++;
+        endlessMessage = "Correct deletion. ";
+    }
+
+    if (!rotationMessage.empty())
+        endlessMessage += rotationMessage + ".";
+    else
+        endlessMessage += "The AVL tree remained balanced.";
+
+    if (!avlTree.isBalanced())
+    {
+        endlessAlarm++;
+        endlessMessage += " Balance check failed; alarm increased.";
+    }
+
+    rebuildAVLVisualTree();
+    endlessInput.clear();
+
+    if (endlessAlarm >= 5)
+    {
+        stopEndlessMode();
+        return;
+    }
+    createEndlessChallenge();
+}
+
 void Game::startEndlessMode()
 {
     avlTree.reset();
     endlessValueCount = 0;
     endlessElapsed = 0.f;
     endlessOperationTimer = 0.f;
-    endlessOperationInterval = 2.5f;
+    endlessOperationInterval = 7.f;
     endlessScore = 0;
     endlessOperations = 0;
-    endlessMessage = "Survive as long as possible.";
+    endlessAlarm = 0;
+    endlessPendingValue = -1;
+    endlessInput.clear();
+    endlessChallengeActive = false;
+    endlessMessage = "Complete the requested AVL insertions and deletions.";
     campaignRandomSeed = static_cast<unsigned int>(randomGenerator.nextInt(1, 2147483000));
     randomGenerator.setSeed(campaignRandomSeed);
     endlessActive = true;
     endlessClock.restart();
     rebuildAVLVisualTree();
     currentScreen = ENDLESS_SCREEN;
+    createEndlessChallenge();
 }
 
 void Game::stopEndlessMode()
 {
+    if (!endlessActive)
+        return;
+
     endlessActive = false;
+    endlessChallengeActive = false;
 
     int survivalBonus = static_cast<int>(endlessElapsed) * 2;
     endlessScore += survivalBonus;
@@ -5889,17 +6005,42 @@ void Game::drawSettings()
 
 void Game::drawEndlessMode()
 {
-    drawCenteredText("ENDLESS AVL SURVIVAL", 45.f, 34);
+    drawCenteredText("ENDLESS AVL CHALLENGE", 35.f, 32);
     drawText("SURVIVAL: " + to_string(static_cast<int>(endlessElapsed)) + " sec",
-        { 35.f, 95.f }, 19);
-    drawText("SCORE: " + to_string(endlessScore) + "    OPERATIONS: " +
-        to_string(endlessOperations), { 35.f, 125.f }, 17);
-    drawText("NEXT OPERATION IN: " +
-        to_string(static_cast<int>(endlessOperationInterval * 10.f) / 10.f) + " sec",
-        { 35.f, 155.f }, 15);
-    drawPanel({ 20.f, 195.f }, { static_cast<float>(window.getSize().x) - 40.f, 365.f });
-    drawText("LIVE AVL TREE", { 40.f, 210.f }, 20);
+        { 30.f, 85.f }, 17);
+    drawText("SCORE: " + to_string(endlessScore) + "    CORRECT TASKS: " +
+        to_string(endlessOperations), { 30.f, 112.f }, 16);
+    drawText("ALARM: " + to_string(endlessAlarm) + " / 5",
+        { 30.f, 140.f }, 16);
+    drawText("TIME LEFT: " +
+        to_string(static_cast<int>(endlessOperationInterval - endlessOperationTimer)) +
+        " sec", { 30.f, 168.f }, 15);
+
+    drawPanel({ 20.f, 205.f },
+        { static_cast<float>(window.getSize().x) - 40.f, 325.f });
+    drawText("YOUR AVL TREE", { 40.f, 218.f }, 20);
     renderer.drawTree(window, avlVisualRoot);
-    drawText(endlessMessage, { 35.f, 575.f }, 15);
-    drawButton("END RUN / MENU", { 30.f, 620.f }, { 190.f, 50.f });
+
+    drawPanel({ 20.f, 545.f },
+        { static_cast<float>(window.getSize().x) - 40.f, 135.f });
+    drawText(endlessMessage, { 35.f, 555.f }, 15);
+    drawText("TASK VALUE:", { 35.f, 590.f }, 15);
+
+    RectangleShape inputBox({ 180.f, 38.f });
+    inputBox.setPosition({ 165.f, 585.f });
+    inputBox.setFillColor(Color(245, 245, 245));
+    inputBox.setOutlineColor(Color(80, 150, 210));
+    inputBox.setOutlineThickness(2.f);
+    window.draw(inputBox);
+
+    if (uiFontLoaded)
+    {
+        Text inputText(uiFont, endlessInput, 19);
+        inputText.setFillColor(Color::Black);
+        inputText.setPosition({ 175.f, 588.f });
+        window.draw(inputText);
+    }
+
+    drawButton("APPLY TASK", { 370.f, 582.f }, { 155.f, 45.f });
+    drawButton("END RUN / MENU", { 30.f, 630.f }, { 190.f, 42.f });
 }
