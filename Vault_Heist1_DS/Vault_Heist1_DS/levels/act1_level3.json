@@ -2,24 +2,20 @@
   "act": 1,
   "level": 3,
   "seed": 20261207,
-  "title": "Act 1 Level 3 - Binary Tree",
-  "description": "Campaign configuration for Binary Tree challenge 3.",
+  "title": "Act 1 Level 3 - Height and Diameter",
+  "description": "Calculate the height and diameter of the given binary tree.",
   "initialValues": [
-    8,
-    4,
-    12,
+    1,
     2,
-    6,
-    10,
-    14
+    4,
+    5,
+    3
   ],
   "secondaryValues": [
-    2,
     4,
-    6,
-    8,
-    10,
-    12,
-    14
+    2,
+    5,
+    1,
+    3
   ]
 }
