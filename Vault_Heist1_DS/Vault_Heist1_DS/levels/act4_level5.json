@@ -1,0 +1,16 @@
+{
+  "act": 4,
+  "level": 5,
+  "seed": 20261224,
+  "title": "Act 4 Level 5 - Final Vault",
+  "description": "Complete Heap Sort and arrange the values in ascending order.",
+  "initialValues": [
+    45,
+    20,
+    35,
+    10,
+    15,
+    30
+  ],
+  "secondaryValues": []
+}
