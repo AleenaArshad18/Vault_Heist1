@@ -1,8 +1,12 @@
-# Model Unit Tests
+# Model and Level Data Tests
 
-From a Visual Studio Developer Command Prompt, run:
+Run these commands from the repository's project directory (the folder containing `levels/`):
 
-    cl /std:c++20 /EHsc DataStructureTests.cpp ..\BinaryTree.cpp ..\BST.cpp ..\AVLTree.cpp ..\MaxHeap.cpp /Fe:DataStructureTests.exe
-    DataStructureTests.exe
+```bat
+cl /nologo /std:c++20 /EHsc tests\DataStructureTests.cpp BinaryTree.cpp BST.cpp AVLTree.cpp MaxHeap.cpp LevelRepository.cpp SeededRandom.cpp /Fe:DataStructureTests.exe
+DataStructureTests.exe
+```
 
-The standalone model tests check Binary Tree traversal and reconstruction, BST deletion and queries, AVL balance and order statistics, and Max Heap insertion, extraction and sorting. A successful run prints ALL MODEL TESTS PASSED.
+The test program checks Binary Tree traversals, reconstruction, height and diameter; BST search and deletion; AVL rotations and order statistics; Max Heap construction, extraction and sorting; deterministic random sequences; and all 20 JSON level definitions.
+
+The JSON checks use relative paths, so run the executable with the project directory as its working directory.
