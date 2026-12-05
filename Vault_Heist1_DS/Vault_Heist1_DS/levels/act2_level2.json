@@ -1,0 +1,25 @@
+{
+  "act": 2,
+  "level": 2,
+  "seed": 20261211,
+  "title": "Act 2 Level 2 - BST",
+  "description": "Campaign configuration for BST challenge 2.",
+  "initialValues": [
+    45,
+    25,
+    65,
+    15,
+    35,
+    55,
+    75
+  ],
+  "secondaryValues": [
+    15,
+    25,
+    35,
+    45,
+    55,
+    65,
+    75
+  ]
+}
