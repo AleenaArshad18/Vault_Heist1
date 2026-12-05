@@ -3,147 +3,144 @@
 #include <string>
 #include <fstream>
 #include <cmath>
+#include <filesystem>
 using namespace sf;
 using namespace std;
 //comment 2.2
-namespace
+// Counts nodes so the level-order traversal can use an array queue.
+int countBinaryNodes(Node* node)
 {
-    // Counts nodes so the level-order traversal can use an array queue
-    // sized exactly for the current tree.
-    int countBinaryNodes(Node* node)
+    if (node == nullptr) return 0;
+    return 1 + countBinaryNodes(node->left) + countBinaryNodes(node->right);
+}
+
+// Adds a value to the traversal result using a string.
+void appendTraversalValue(string& result, int value)
+{
+    if (!result.empty()) result += " -> ";
+    result += to_string(value);
+}
+
+// Recursive preorder, inorder and postorder traversal.
+void buildDepthTraversal(Node* node, int order, string& result)
+{
+    if (node == nullptr) return;
+
+    if (order == 0) appendTraversalValue(result, node->data);
+
+    buildDepthTraversal(node->left, order, result);
+
+    if (order == 1) appendTraversalValue(result, node->data);
+
+    buildDepthTraversal(node->right, order, result);
+
+    if (order == 2) appendTraversalValue(result, node->data);
+}
+
+string getBinaryTraversal(Node* root, int order)
+{
+    if (root == nullptr) return "Tree is empty.";
+
+    string result;
+
+    if (order == 3)
     {
-        if (node == nullptr) return 0;
-        return 1 + countBinaryNodes(node->left) + countBinaryNodes(node->right);
-    }
+        int totalNodes = countBinaryNodes(root);
+        Node** nodes = new Node * [totalNodes];
 
-    // Adds a value to the traversal result using a string.
-    void appendTraversalValue(string& result, int value)
-    {
-        if (!result.empty()) result += " -> ";
-        result += to_string(value);
-    }
+        int front = 0;
+        int rear = 0;
 
-    // Recursive preorder, inorder and postorder traversal.
-    void buildDepthTraversal(Node* node, int order, string& result)
-    {
-        if (node == nullptr) return;
+        nodes[rear++] = root;
 
-        if (order == 0) appendTraversalValue(result, node->data);
-
-        buildDepthTraversal(node->left, order, result);
-
-        if (order == 1) appendTraversalValue(result, node->data);
-
-        buildDepthTraversal(node->right, order, result);
-
-        if (order == 2) appendTraversalValue(result, node->data);
-    }
-
-    string getBinaryTraversal(Node* root, int order)
-    {
-        if (root == nullptr) return "Tree is empty.";
-
-        string result;
-
-        if (order == 3)
+        while (front < rear)
         {
-            // Array-based queue for level-order traversal.
-            int totalNodes = countBinaryNodes(root);
-            Node** nodes = new Node * [totalNodes];
+            Node* current = nodes[front++];
+            appendTraversalValue(result, current->data);
 
-            int front = 0;
-            int rear = 0;
+            if (current->left != nullptr)
+                nodes[rear++] = current->left;
 
-            nodes[rear++] = root;
-
-            while (front < rear)
-            {
-                Node* current = nodes[front++];
-                appendTraversalValue(result, current->data);
-
-                if (current->left != nullptr)
-                    nodes[rear++] = current->left;
-
-                if (current->right != nullptr)
-                    nodes[rear++] = current->right;
-            }
-
-            delete[] nodes;
-        }
-        else
-        {
-            buildDepthTraversal(root, order, result);
+            if (current->right != nullptr)
+                nodes[rear++] = current->right;
         }
 
-        return result;
+        delete[] nodes;
     }
-    void appendInorder(Node* node, string& result)
+    else
     {
-        if (!node) return;
-        appendInorder(node->left, result);
-        if (!result.empty()) result += "  ";
-        result += to_string(node->data);
-        appendInorder(node->right, result);
+        buildDepthTraversal(root, order, result);
     }
 
-    void appendAVLInorder(AVLNode* node, string& result)
+    return result;
+}
+
+void appendInorder(Node* node, string& result)
+{
+    if (!node) return;
+
+    appendInorder(node->left, result);
+
+    if (!result.empty()) result += "  ";
+
+    result += to_string(node->data);
+
+    appendInorder(node->right, result);
+}
+
+void appendAVLInorder(AVLNode* node, string& result)
+{
+    if (!node) return;
+
+    appendAVLInorder(node->left, result);
+
+    if (!result.empty()) result += "  ";
+
+    result += to_string(node->data);
+
+    appendAVLInorder(node->right, result);
+}
+
+int countVisualNodes(VisualNode* node)
+{
+    if (node == nullptr)
     {
-        if (!node) return;
-        appendAVLInorder(node->left, result);
-        if (!result.empty()) result += "  ";
-        result += to_string(node->data);
-        appendAVLInorder(node->right, result);
+        return 0;
     }
 
-    int countVisualNodes(VisualNode* node)
+    return 1 +
+        countVisualNodes(node->left) +
+        countVisualNodes(node->right);
+}
+
+int heapSiftDownCount(int values[], int size, int root)
+{
+    int swaps = 0;
+
+    while (true)
     {
-        if (node == nullptr)
-        {
-            return 0;
-        }
+        int largest = root;
+        int left = 2 * root + 1;
+        int right = 2 * root + 2;
 
-        return 1 +
-            countVisualNodes(node->left) +
-            countVisualNodes(node->right);
+        if (left < size && values[left] > values[largest])
+            largest = left;
+
+        if (right < size && values[right] > values[largest])
+            largest = right;
+
+        if (largest == root)
+            break;
+
+        int temp = values[root];
+        values[root] = values[largest];
+        values[largest] = temp;
+
+        root = largest;
+        swaps++;
     }
 
-
-    int heapSiftDownCount(int values[], int size, int root)
-    {
-        int swaps = 0;
-
-        while (true)
-        {
-            int largest = root;
-            int left = 2 * root + 1;
-            int right = 2 * root + 2;
-
-            if (left < size && values[left] > values[largest])
-            {
-                largest = left;
-            }
-
-            if (right < size && values[right] > values[largest])
-            {
-                largest = right;
-            }
-
-            if (largest == root)
-            {
-                break;
-            }
-
-            int temp = values[root];
-            values[root] = values[largest];
-            values[largest] = temp;
-
-            root = largest;
-            swaps++;
-        }
-
-        return swaps;
-    }
-
+    return swaps;
 }
 // Constructor
 Game::Game() : sandboxHeap(20), maxHeap(10)
@@ -679,7 +676,57 @@ void Game::update()
 // Render current screen
 void Game::render()
 {
+    // Load the decorative background image once.
+    // Place the image at: assets/images/game_background.jpeg
+    static Texture backgroundTexture;
+    static bool backgroundLoadAttempted = false;
+    static bool backgroundLoaded = false;
+
+    if (!backgroundLoadAttempted)
+    {
+        backgroundLoadAttempted = true;
+        string imagePath = "C:/Users/HP/source/repos/Vault_Heist1/Vault_Heist1_DS/Vault_Heist1_DS/assets/images/game_background.jpeg";
+
+        ifstream testImage(imagePath);
+
+        cout << "\nIMAGE PATH CHECK\n";
+        cout << "Current directory: " << filesystem::current_path() << endl;
+        cout << "File found: " << (testImage.good() ? "YES" : "NO") << endl;
+
+        testImage.close();
+        backgroundLoaded = backgroundTexture.loadFromFile(
+            "C:/Users/HP/source/repos/Vault_Heist1/Vault_Heist1_DS/Vault_Heist1_DS/assets/images/game_background.jpeg"
+        );
+    }
+
     window.clear(Color(18, 22, 35));
+
+    // Draw the image first so all game screens and controls appear above it.
+    if (backgroundLoaded)
+    {
+        Sprite background(backgroundTexture);
+
+        Vector2u windowSize = window.getSize();
+        Vector2u imageSize = backgroundTexture.getSize();
+
+        if (imageSize.x > 0 && imageSize.y > 0)
+        {
+            background.setScale({
+                static_cast<float>(windowSize.x) / imageSize.x,
+                static_cast<float>(windowSize.y) / imageSize.y
+                });
+
+            window.draw(background);
+
+            // A subtle dark tint keeps the existing white game text readable.
+            RectangleShape backgroundTint({
+                static_cast<float>(windowSize.x),
+                static_cast<float>(windowSize.y)
+                });
+            backgroundTint.setFillColor(Color(18, 22, 35, 145));
+            window.draw(backgroundTint);
+        }
+    }
 
     if (currentScreen == MAIN_MENU)
     {
@@ -1118,7 +1165,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
             else if (heapPlaybackMode)
             {
                 return;
-                }
+            }
 
             // ARRAY SELECTION AND MANUAL SWAPPING
             else
@@ -1545,7 +1592,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
                     isMouseOver(mousePosition, { width - 230.f, 290.f }, { 190.f, 38.f }) ||
                     isMouseOver(mousePosition, { width - 230.f, 340.f }, { 190.f, 38.f }))
                 {
-                    binaryLevelSuccess = false; 
+                    binaryLevelSuccess = false;
                     registerPenalty(0, 0);
                     searchResult = "Incorrect. Preorder is Root, Left, Right.";
                 }
@@ -3790,7 +3837,7 @@ void Game::addHeapEvent(string event)
     heapPlaybackMode = false;
     heapDisplayedAnimationIndex = -1;
 }
- 
+
 
 void Game::drawHeapEventLog()
 {
