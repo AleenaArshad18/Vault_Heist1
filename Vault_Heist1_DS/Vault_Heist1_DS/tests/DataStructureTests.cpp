@@ -66,7 +66,8 @@ static void testHeap()
     assert(heap.isMaxHeap());
     heap.loadArray(values,6);
     heap.heapSort();
-    for(int i=0;i<6;++i){int value=-1;assert(heap.getValueAt(i,&value));assert(value==(int[]){1,2,3,7,8,9}[i]);}
+    int sortedExpected[6]={1,2,3,7,8,9};
+    for(int i=0;i<6;++i){int value=-1;assert(heap.getValueAt(i,&value));assert(value==sortedExpected[i]);}
 }
 int main()
 {
