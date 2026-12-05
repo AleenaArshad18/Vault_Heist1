@@ -1,0 +1,32 @@
+name: Windows SFML application build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  gui-build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install SFML 3
+        shell: pwsh
+        run: vcpkg install sfml:x64-windows
+
+      - name: Build full SFML application
+        working-directory: Vault_Heist1_DS/Vault_Heist1_DS
+        shell: cmd
+        run: >-
+          cl /nologo /std:c++20 /EHsc
+          /I "%VCPKG_ROOT%\installed\x64-windows\include"
+          AnimationController.cpp GameSettings.cpp SeededRandom.cpp
+          LevelRepository.cpp AVLTree.cpp BinaryTree.cpp BST.cpp
+          Game.cpp LayoutEngine.cpp main.cpp MaxHeap.cpp Renderer.cpp
+          /Fe:VaultHeist.exe
+          /link /LIBPATH:"%VCPKG_ROOT%\installed\x64-windows\lib"
+          sfml-graphics.lib sfml-window.lib sfml-system.lib
+          sfml-audio.lib sfml-network.lib
