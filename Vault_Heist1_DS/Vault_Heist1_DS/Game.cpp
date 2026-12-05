@@ -216,7 +216,7 @@ int Game::calculateOptimalSteps()
     }
 
     // ACT 2 - Number of rooms in the BST task.
-    else if (selectedAct == 2)
+    else if (!currentLevelDefinitionLoaded && selectedAct == 2)
     {
         if (selectedLevel == 5)
         {
@@ -342,7 +342,7 @@ void Game::resetLevelScoring()
         ceil(1.5 * optimalSteps)) + 2;
 
     // Keep Act 4's existing alarm checks synchronized.
-    if (selectedAct == 4)
+    if (!currentLevelDefinitionLoaded && selectedAct == 4)
     {
         heapAlarmLimit = alarmCapacity;
     }
@@ -2251,7 +2251,12 @@ void Game::drawLevelSelect()
 void Game::drawLevelIntro()
 {
     float centerX = static_cast<float>(window.getSize().x) / 2.f;
-    if (selectedAct == 1)
+    if (currentLevelDefinitionLoaded)
+    {
+        drawCenteredText(currentLevelDefinition.title, 100.f, 30);
+        drawCenteredText(currentLevelDefinition.description, 165.f, 16);
+    }
+    else if (selectedAct == 1)
     {
         drawCenteredText("ACT 1 - BINARY TREE", 100.f, 38);
         drawCenteredText("LEVEL " + to_string(selectedLevel), 200.f, 28);
