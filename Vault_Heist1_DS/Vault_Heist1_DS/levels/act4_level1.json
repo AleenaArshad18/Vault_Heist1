@@ -1,0 +1,16 @@
+{
+  "act": 4,
+  "level": 1,
+  "seed": 20261220,
+  "title": "Act 4 Level 1 - Activate the Vault",
+  "description": "Build a Max Heap from the unordered array.",
+  "initialValues": [
+    20,
+    45,
+    35,
+    10,
+    15,
+    30
+  ],
+  "secondaryValues": []
+}
