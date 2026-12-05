@@ -323,7 +323,8 @@ private:
     // 0 insert/delete, 1 rotation, 2 balance, 3 successor, 4 insertion path.
     int endlessChallengeType = 0;
     int endlessRotationValues[3] = {};
-    int endlessCorrectRotation = 0;
+    int endlessCorrectRotation = 4;
+    string endlessLastResult = "";
     bool endlessExpectedBalanced = true;
     string endlessBalanceDescription = "";
     int endlessSuccessorTarget = -1;

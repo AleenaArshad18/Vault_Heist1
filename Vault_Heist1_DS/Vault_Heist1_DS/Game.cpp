@@ -102,6 +102,66 @@ void appendAVLInorder(AVLNode* node, string& result)
     appendAVLInorder(node->right, result);
 }
 
+
+int endlessNodeHeight(AVLNode* node)
+{
+    return node ? node->height : 0;
+}
+
+int endlessNodeBalance(AVLNode* node)
+{
+    return node ? endlessNodeHeight(node->left) - endlessNodeHeight(node->right) : 0;
+}
+
+bool endlessContains(AVLNode* node, int value)
+{
+    while (node)
+    {
+        if (value == node->data) return true;
+        node = value < node->data ? node->left : node->right;
+    }
+    return false;
+}
+
+// Finds the lowest unbalanced ancestor on the inserted value's search path.
+// Rotation codes: 0=LL, 1=RR, 2=LR, 3=RL.
+bool endlessFindRotation(AVLNode* node, int insertedValue,
+    int& pivotValue, int& childValue, int& rotationCode)
+{
+    if (!node) return false;
+
+    if (insertedValue < node->data)
+    {
+        if (endlessFindRotation(node->left, insertedValue,
+            pivotValue, childValue, rotationCode)) return true;
+    }
+    else if (insertedValue > node->data)
+    {
+        if (endlessFindRotation(node->right, insertedValue,
+            pivotValue, childValue, rotationCode)) return true;
+    }
+
+    int balance = endlessNodeBalance(node);
+
+    if (balance > 1 && node->left)
+    {
+        pivotValue = node->data;
+        childValue = node->left->data;
+        rotationCode = endlessNodeBalance(node->left) >= 0 ? 0 : 2;
+        return true;
+    }
+
+    if (balance < -1 && node->right)
+    {
+        pivotValue = node->data;
+        childValue = node->right->data;
+        rotationCode = endlessNodeBalance(node->right) <= 0 ? 1 : 3;
+        return true;
+    }
+
+    return false;
+}
+
 int countVisualNodes(VisualNode* node)
 {
     if (node == nullptr)
@@ -691,23 +751,21 @@ void Game::update()
     if (currentScreen == ENDLESS_SCREEN && endlessActive)
     {
         endlessElapsed += deltaTime;
+        endlessScore = static_cast<int>(endlessElapsed);
         endlessOperationTimer += deltaTime;
 
-        // Reduce the time allowed for each challenge as survival time grows.
-        endlessOperationInterval = 7.f - (endlessElapsed / 35.f);
+        // The response window gradually becomes shorter as the run continues.
+        endlessOperationInterval = 9.f - (endlessElapsed / 45.f);
+        if (endlessOperationInterval < 3.f)
+            endlessOperationInterval = 3.f;
 
-        if (endlessOperationInterval < 2.f)
-        {
-            endlessOperationInterval = 2.f;
-        }
-
-        // Challenge timeout
         if (endlessOperationTimer >= endlessOperationInterval)
         {
-            endlessAlarm++;
-            endlessMessage = "TIME EXPIRED! You did not complete the challenge.";
-            if (endlessAlarm >= 5) stopEndlessMode();
-            else createEndlessChallenge();
+            ++endlessAlarm;
+            endlessOperationTimer = 0.f;
+            endlessMessage = "TIME PENALTY! The inserted node is still waiting for its rotation.";
+            if (endlessAlarm >= 5)
+                stopEndlessMode();
         }
     }
     if (currentScreen == GAMEPLAY && levelFailedByAlarm)
@@ -890,43 +948,31 @@ void Game::handleMouseClick(Vector2i mousePosition)
     else if (currentScreen == ENDLESS_SCREEN)
     {
         if (endlessActive && isMouseOver(mousePosition, { 810.f, 615.f }, { 160.f, 45.f }))
+        {
             stopEndlessMode();
+        }
         else if (!endlessActive && isMouseOver(mousePosition, { 30.f, 630.f }, { 150.f, 42.f }))
+        {
             currentScreen = MAIN_MENU;
+        }
         else if (!endlessActive && isMouseOver(mousePosition, { 200.f, 630.f }, { 190.f, 42.f }))
+        {
             startEndlessMode();
-        else if (endlessActive && endlessChallengeType == 0)
-        {
-            if (isMouseOver(mousePosition, { 285.f, 615.f }, { 190.f, 45.f })) submitEndlessAnswer(true);
-            else if (isMouseOver(mousePosition, { 495.f, 615.f }, { 205.f, 45.f })) submitEndlessAnswer(false);
         }
-        else if (endlessActive && endlessChallengeType == 1)
+        else if (endlessActive)
         {
-            for (int i = 0; i < 4; ++i)
+            for (int i = 0; i < 5; ++i)
             {
-                float x = 30.f + static_cast<float>(i) * 160.f;
-                if (isMouseOver(mousePosition, { x, 615.f }, { 145.f, 45.f })) { submitEndlessChoice(i); break; }
+                float x = 30.f + static_cast<float>(i) * 150.f;
+                if (isMouseOver(mousePosition, { x, 615.f }, { 140.f, 45.f }))
+                {
+                    submitEndlessChoice(i);
+                    break;
+                }
             }
-        }
-        else if (endlessActive && endlessChallengeType == 2)
-        {
-            if (isMouseOver(mousePosition, { 285.f, 615.f }, { 190.f, 45.f })) submitEndlessChoice(1);
-            else if (isMouseOver(mousePosition, { 495.f, 615.f }, { 205.f, 45.f })) submitEndlessChoice(0);
-        }
-        else if (endlessActive && endlessChallengeType == 3)
-        {
-            for (int i = 0; i < 4; ++i)
-            {
-                float x = 30.f + static_cast<float>(i) * 160.f;
-                if (isMouseOver(mousePosition, { x, 615.f }, { 145.f, 45.f })) { submitEndlessChoice(endlessChoices[i]); break; }
-            }
-        }
-        else if (endlessActive && endlessChallengeType == 4)
-        {
-            if (isMouseOver(mousePosition, { 285.f, 615.f }, { 190.f, 45.f })) submitEndlessChoice(0);
-            else if (isMouseOver(mousePosition, { 495.f, 615.f }, { 205.f, 45.f })) submitEndlessChoice(1);
         }
     }
+
     else if (currentScreen == CAMPAIGN_MAP)
     {
         if (isMouseOver(mousePosition, { centerX - 150.f, 210.f }, { 300.f, 60.f })
@@ -2908,7 +2954,7 @@ bool Game::saveLeaderboard()
 void Game::drawLeaderboard()
 {
     drawCenteredText("LEADERBOARD", 55.f, 40);
-    drawCenteredText("Campaign points - 100 points for each first-time level completion", 105.f, 16);
+    drawCenteredText("Campaign points and Endless survival time (seconds)", 105.f, 16);
 
     drawPanel({ 100.f, 145.f }, { 800.f, 390.f });
     drawText("RANK", { 145.f, 165.f }, 17);
@@ -5921,252 +5967,136 @@ void Game::resetBSTInsertion()
 
 
 
+
 void Game::createEndlessChallenge()
 {
-    if (!endlessActive) { endlessChallengeActive = false; return; }
+    if (!endlessActive) return;
+
+    if (endlessValueCount >= ENDLESS_MAX_VALUES)
+    {
+        endlessMessage = "Maximum tree capacity reached. End the run to save your score.";
+        return;
+    }
 
     endlessChallengeActive = true;
     endlessOperationTimer = 0.f;
-    endlessInput.clear();
 
-    int maximumType = 0;
-    if (endlessElapsed >= 25.f) maximumType = 1;
-    if (endlessElapsed >= 55.f) maximumType = 2;
-    if (endlessElapsed >= 90.f) maximumType = 3;
-    if (endlessElapsed >= 130.f) maximumType = 4;
-    endlessChallengeType = endlessRandom.nextInt(0, maximumType);
-
-    // 0: decide whether a value exists in the live AVL tree.
-    if (endlessChallengeType == 0)
+    bool found = false;
+    for (int attempt = 0; attempt < 2000 && !found; ++attempt)
     {
-        if (endlessValueCount == 0) endlessPendingInsert = true;
-        else if (endlessValueCount >= ENDLESS_MAX_VALUES) endlessPendingInsert = false;
-        else endlessPendingInsert = endlessRandom.nextBool();
-
-        bool found = false;
-        if (endlessPendingInsert)
+        int candidate = endlessRandom.nextInt(10, 9999);
+        if (!endlessContains(endlessTree.getRoot(), candidate))
         {
-            for (int attempt = 0; attempt < 500 && !found; ++attempt)
-            {
-                int candidate = endlessRandom.nextInt(10, 9999);
-                bool exists = false;
-                for (int i = 0; i < endlessValueCount; ++i)
-                    if (endlessValues[i] == candidate) { exists = true; break; }
-                if (!exists) { endlessPendingValue = candidate; found = true; }
-            }
-            for (int candidate = 10; candidate <= 9999 && !found; ++candidate)
-            {
-                bool exists = false;
-                for (int i = 0; i < endlessValueCount; ++i)
-                    if (endlessValues[i] == candidate) { exists = true; break; }
-                if (!exists) { endlessPendingValue = candidate; found = true; }
-            }
-        }
-        else
-        {
-            endlessPendingValue = endlessValues[endlessRandom.nextInt(0, endlessValueCount - 1)];
+            endlessPendingValue = candidate;
             found = true;
         }
-
-        if (!found) { endlessPendingInsert = false; endlessPendingValue = endlessValues[0]; }
-        endlessMessage = "Search the tree. Missing value = INSERT; existing value = DELETE.";
-        return;
     }
 
-    // 1: identify the rotation caused by inserting this sequence into an empty AVL tree.
-    if (endlessChallengeType == 1)
+    if (!found)
     {
-        int low = endlessRandom.nextInt(20, 70);
-        int mid = low + 10, high = low + 20;
-        endlessCorrectRotation = endlessRandom.nextInt(0, 3);
-        if (endlessCorrectRotation == 0) {
-            endlessRotationValues[0] = high; endlessRotationValues[1] = mid; endlessRotationValues[2] = low;
-        } else if (endlessCorrectRotation == 1) {
-            endlessRotationValues[0] = low; endlessRotationValues[1] = mid; endlessRotationValues[2] = high;
-        } else if (endlessCorrectRotation == 2) {
-            endlessRotationValues[0] = high; endlessRotationValues[1] = low; endlessRotationValues[2] = mid;
-        } else {
-            endlessRotationValues[0] = low; endlessRotationValues[1] = high; endlessRotationValues[2] = mid;
-        }
-        endlessMessage = "Insert the sequence into an EMPTY AVL tree. Which rotation fixes the imbalance?";
-        return;
-    }
-
-    // 2: assess the explicit tree shape shown in the challenge text.
-    if (endlessChallengeType == 2)
-    {
-        endlessExpectedBalanced = endlessRandom.nextBool();
-        endlessBalanceDescription = endlessExpectedBalanced
-            ? "ROOT 30; LEFT 20; RIGHT 40. Both children are leaves."
-            : "ROOT 30; LEFT child 20; LEFT child of 20 is 10. Root balance factor is +2.";
-        endlessMessage = "Read the tree description and decide whether it is AVL-balanced.";
-        return;
-    }
-
-    // 3: find a real inorder successor in the current tree.
-    if (endlessChallengeType == 3)
-    {
-        int candidates[ENDLESS_MAX_VALUES] = {};
-        int count = 0;
-        for (int i = 0; i < endlessValueCount; ++i)
+        for (int candidate = 10; candidate <= 9999 && !found; ++candidate)
         {
-            AVLNode* n = endlessTree.getRoot();
-            while (n && n->data != endlessValues[i])
-                n = endlessValues[i] < n->data ? n->left : n->right;
-            if (n && n->left && n->right) candidates[count++] = n->data;
-        }
-        if (count == 0) { endlessChallengeType = 0; createEndlessChallenge(); return; }
-
-        endlessSuccessorTarget = candidates[endlessRandom.nextInt(0, count - 1)];
-        AVLNode* target = endlessTree.getRoot();
-        while (target && target->data != endlessSuccessorTarget)
-            target = endlessSuccessorTarget < target->data ? target->left : target->right;
-        AVLNode* succ = target->right;
-        while (succ->left) succ = succ->left;
-        endlessCorrectSuccessor = succ->data;
-
-        // One correct value and three distinct distractors; choices need not be tree members.
-        endlessChoices[0] = endlessCorrectSuccessor;
-        endlessChoices[1] = endlessCorrectSuccessor + 101;
-        endlessChoices[2] = endlessCorrectSuccessor + 203;
-        endlessChoices[3] = endlessCorrectSuccessor + 307;
-        for (int i = 3; i > 0; --i) {
-            int j = endlessRandom.nextInt(0, i);
-            int temp = endlessChoices[i]; endlessChoices[i] = endlessChoices[j]; endlessChoices[j] = temp;
-        }
-        endlessMessage = "The inorder successor is the smallest value in the target node's RIGHT subtree.";
-        return;
-    }
-
-    // 4: trace the search path for a value that is not yet in the tree.
-    if (endlessChallengeType == 4)
-    {
-        if (endlessValueCount >= ENDLESS_MAX_VALUES) { endlessChallengeType = 0; createEndlessChallenge(); return; }
-        bool unique = false;
-        while (!unique) {
-            endlessPendingValue = endlessRandom.nextInt(10, 9999);
-            unique = true;
-            for (int i = 0; i < endlessValueCount; ++i)
-                if (endlessValues[i] == endlessPendingValue) { unique = false; break; }
-        }
-
-        endlessInsertPath.clear();
-        AVLNode* n = endlessTree.getRoot();
-        while (n) {
-            if (!endlessInsertPath.empty()) endlessInsertPath += " -> ";
-            if (endlessPendingValue < n->data) {
-                endlessInsertPath += to_string(n->data) + " LEFT";
-                if (!n->left) { endlessInsertDirection = 0; break; }
-                n = n->left;
-            } else {
-                endlessInsertPath += to_string(n->data) + " RIGHT";
-                if (!n->right) { endlessInsertDirection = 1; break; }
-                n = n->right;
+            if (!endlessContains(endlessTree.getRoot(), candidate))
+            {
+                endlessPendingValue = candidate;
+                found = true;
             }
         }
-        if (endlessInsertPath.length() > 68) endlessInsertPath = endlessInsertPath.substr(0, 65) + "...";
-        endlessMessage = "Follow the comparisons. Which side is the first empty child?";
     }
+
+    if (!found)
+    {
+        endlessMessage = "No unused value is available. End the run to save your score.";
+        endlessChallengeActive = false;
+        return;
+    }
+
+    // Insert as an ordinary BST node first. The player must choose the AVL rotation.
+    endlessTree.clearLastRotation();
+    endlessTree.insertDemo(endlessPendingValue);
+    endlessValues[endlessValueCount++] = endlessPendingValue;
+
+    endlessRotationValues[0] = -1; // unbalanced ancestor
+    endlessRotationValues[1] = -1; // heavy child
+    endlessCorrectRotation = 4;    // 4 means no rotation is required
+
+    int pivot = -1;
+    int child = -1;
+    int rotation = -1;
+    if (endlessFindRotation(endlessTree.getRoot(), endlessPendingValue,
+        pivot, child, rotation))
+    {
+        endlessRotationValues[0] = pivot;
+        endlessRotationValues[1] = child;
+        endlessCorrectRotation = rotation;
+        endlessMessage = "Value inserted: " + to_string(endlessPendingValue) +
+            ". Unbalanced ancestor: " + to_string(pivot) +
+            ". Choose the rotation that restores AVL balance.";
+    }
+    else
+    {
+        endlessMessage = "Value inserted: " + to_string(endlessPendingValue) +
+            ". No node is unbalanced. Choose NONE.";
+    }
+
+    rebuildEndlessVisualTree();
 }
 
 
 void Game::submitEndlessAnswer(bool chooseInsert)
 {
-    if (!endlessActive || !endlessChallengeActive || endlessChallengeType != 0) return;
-
-    if (chooseInsert != endlessPendingInsert) {
-        ++endlessAlarm;
-        endlessMessage = "Incorrect. " + to_string(endlessPendingValue) +
-            (endlessPendingInsert ? " is missing; INSERT was correct." : " exists; DELETE was correct.");
-        if (endlessAlarm >= 5) { stopEndlessMode(); return; }
-        createEndlessChallenge();
-        return;
-    }
-
-    int before = endlessTree.getRoot() ? endlessTree.getRoot()->size : 0;
-    endlessTree.clearLastRotation();
-    if (endlessPendingInsert) endlessTree.insert(endlessPendingValue);
-    else endlessTree.remove(endlessPendingValue);
-    int after = endlessTree.getRoot() ? endlessTree.getRoot()->size : 0;
-    if (after != before + (endlessPendingInsert ? 1 : -1)) {
-        ++endlessAlarm;
-        endlessMessage = "AVL operation validation failed.";
-        if (endlessAlarm >= 5) { stopEndlessMode(); return; }
-        createEndlessChallenge();
-        return;
-    }
-
-    if (endlessPendingInsert) {
-        endlessValues[endlessValueCount++] = endlessPendingValue;
-        endlessScore += 15;
-        endlessMessage = "Correct INSERT. " + to_string(endlessPendingValue) + " was added.";
-    } else {
-        int index = -1;
-        for (int i = 0; i < endlessValueCount; ++i)
-            if (endlessValues[i] == endlessPendingValue) { index = i; break; }
-        if (index >= 0) {
-            for (int i = index; i < endlessValueCount - 1; ++i) endlessValues[i] = endlessValues[i + 1];
-            --endlessValueCount;
-        }
-        endlessScore += 20;
-        endlessMessage = "Correct DELETE. " + to_string(endlessPendingValue) + " was removed.";
-    }
-    ++endlessOperations;
-
-    string rotation = endlessTree.getLastRotation();
-    endlessMessage += rotation.empty() ? " No rotation was needed." : " " + rotation + ".";
-    if (!endlessTree.isBalanced() || after != endlessValueCount) {
-        ++endlessAlarm;
-        endlessMessage += " AVL validation failed.";
-    }
-    rebuildEndlessVisualTree();
-    if (endlessAlarm >= 5) { stopEndlessMode(); return; }
-    createEndlessChallenge();
+    // The old INSERT/DELETE quiz is no longer part of Endless Mode.
+    (void)chooseInsert;
 }
 
 
 void Game::submitEndlessChoice(int choice)
 {
     if (!endlessActive || !endlessChallengeActive) return;
-    bool correct = false;
 
-    if (endlessChallengeType == 1) correct = choice == endlessCorrectRotation;
-    else if (endlessChallengeType == 2) correct = choice == (endlessExpectedBalanced ? 1 : 0);
-    else if (endlessChallengeType == 3) correct = choice == endlessCorrectSuccessor;
-    else if (endlessChallengeType == 4) correct = choice == endlessInsertDirection;
-
-    if (!correct) {
+    if (choice != endlessCorrectRotation)
+    {
         ++endlessAlarm;
-        endlessMessage = "Incorrect answer. Review the rule and solve the next challenge.";
-        if (endlessAlarm >= 5) { stopEndlessMode(); return; }
-        createEndlessChallenge();
+        endlessOperationTimer = 0.f;
+        endlessMessage = "Incorrect rotation. The tree is unchanged. Try again.";
+        if (endlessAlarm >= 5)
+            stopEndlessMode();
         return;
     }
 
-    endlessScore += 25;
-    ++endlessOperations;
+    bool rotationApplied = true;
+    int pivot = endlessRotationValues[0];
+    int child = endlessRotationValues[1];
 
-    if (endlessChallengeType == 1) {
-        endlessMessage = choice == 0 ? "Correct: LL uses a RIGHT rotation." :
-            choice == 1 ? "Correct: RR uses a LEFT rotation." :
-            choice == 2 ? "Correct: LR uses LEFT then RIGHT." :
-                          "Correct: RL uses RIGHT then LEFT.";
-    } else if (endlessChallengeType == 2) {
-        endlessMessage = endlessExpectedBalanced ? "Correct: the described tree is balanced." :
-            "Correct: the described tree is unbalanced (root balance factor +2).";
-    } else if (endlessChallengeType == 3) {
-        endlessMessage = "Correct! The inorder successor is " + to_string(endlessCorrectSuccessor) + ".";
-    } else if (endlessChallengeType == 4) {
-        endlessTree.clearLastRotation();
-        endlessTree.insert(endlessPendingValue);
-        endlessValues[endlessValueCount++] = endlessPendingValue;
-        endlessMessage = "Correct path. " + to_string(endlessPendingValue) + " was inserted. " +
-            endlessTree.getLastRotation();
-        rebuildEndlessVisualTree();
+    if (choice == 0) // LL: right rotation at the unbalanced ancestor
+        rotationApplied = endlessTree.rotateRightAt(pivot);
+    else if (choice == 1) // RR: left rotation at the unbalanced ancestor
+        rotationApplied = endlessTree.rotateLeftAt(pivot);
+    else if (choice == 2) // LR: left at child, then right at ancestor
+        rotationApplied = endlessTree.rotateLeftAt(child) &&
+            endlessTree.rotateRightAt(pivot);
+    else if (choice == 3) // RL: right at child, then left at ancestor
+        rotationApplied = endlessTree.rotateRightAt(child) &&
+            endlessTree.rotateLeftAt(pivot);
+    // choice 4 = NONE: leave the already-balanced tree unchanged.
+
+    if (!rotationApplied || !endlessTree.isBalanced())
+    {
+        ++endlessAlarm;
+        endlessMessage = "Rotation did not restore AVL balance. Check the tree and try again.";
+        if (endlessAlarm >= 5)
+            stopEndlessMode();
+        return;
     }
 
-    if (!endlessTree.isBalanced()) { ++endlessAlarm; endlessMessage += " AVL validation failed."; }
-    if (endlessAlarm >= 5) { stopEndlessMode(); return; }
+    ++endlessOperations;
+    endlessMessage = choice == 4 ? "Correct: no rotation was needed." :
+        choice == 0 ? "Correct: LL rotation. Right rotation applied." :
+        choice == 1 ? "Correct: RR rotation. Left rotation applied." :
+        choice == 2 ? "Correct: LR rotation. Left then right applied." :
+                      "Correct: RL rotation. Right then left applied.";
+
+    rebuildEndlessVisualTree();
     createEndlessChallenge();
 }
 
@@ -6175,25 +6105,22 @@ void Game::startEndlessMode()
 {
     endlessTree.reset();
     endlessValueCount = 0;
-    for (int i = 0; i < ENDLESS_MAX_VALUES; ++i) endlessValues[i] = 0;
-
-    const int initial[7] = { 50, 30, 70, 20, 40, 60, 80 };
-    for (int i = 0; i < 7; ++i) {
-        endlessTree.insert(initial[i]);
-        endlessValues[endlessValueCount++] = initial[i];
-    }
+    for (int i = 0; i < ENDLESS_MAX_VALUES; ++i)
+        endlessValues[i] = 0;
 
     endlessElapsed = 0.f;
     endlessOperationTimer = 0.f;
-    endlessOperationInterval = 7.f;
+    endlessOperationInterval = 9.f;
     endlessScore = 0;
     endlessOperations = 0;
     endlessAlarm = 0;
     endlessPendingValue = -1;
     endlessPendingInsert = true;
     endlessChallengeActive = false;
-    endlessChallengeType = 0;
-    endlessMessage = "Inspect the AVL tree and solve each challenge.";
+    endlessCorrectRotation = 4;
+    endlessRotationValues[0] = -1;
+    endlessRotationValues[1] = -1;
+    endlessMessage = "Starting with an empty AVL tree. A value will be inserted for each rotation decision.";
 
     endlessRandom.setSeed(static_cast<unsigned int>(time(nullptr)));
     loadEndlessBestScore();
@@ -6210,29 +6137,69 @@ void Game::loadEndlessBestScore()
     endlessBestScore = 0;
     ifstream file("endless_scores.txt");
     if (!file) return;
-    int savedTime = 0, savedScore = 0, savedOperations = 0;
+
+    int savedTime = 0;
+    int savedScore = 0;
+    int savedOperations = 0;
     unsigned int savedSeed = 0;
+
     while (file >> savedTime >> savedScore >> savedOperations >> savedSeed)
-        if (savedScore > endlessBestScore) endlessBestScore = savedScore;
+        if (savedTime > endlessBestScore)
+            endlessBestScore = savedTime;
 }
 
 
 void Game::stopEndlessMode()
 {
     if (!endlessActive) return;
+
     endlessActive = false;
     endlessChallengeActive = false;
-    endlessScore += static_cast<int>(endlessElapsed) * 2;
-    if (endlessScore > endlessBestScore) endlessBestScore = endlessScore;
+    endlessScore = static_cast<int>(endlessElapsed);
+
+    if (endlessScore > endlessBestScore)
+        endlessBestScore = endlessScore;
 
     ofstream file("endless_scores.txt", ios::app);
     if (file)
-        file << static_cast<int>(endlessElapsed) << " " << endlessScore << " "
-             << endlessOperations << " " << endlessRandom.getSeed() << endl;
+        file << endlessScore << " " << endlessOperations << " "
+             << endlessAlarm << " " << endlessRandom.getSeed() << endl;
 
-    endlessMessage = "RUN OVER. Time: " + to_string(static_cast<int>(endlessElapsed)) +
-        " sec. Solved: " + to_string(endlessOperations) + ". Score: " +
-        to_string(endlessScore) + ". Best: " + to_string(endlessBestScore);
+    // Submit survival time to the existing top-10 leaderboard.
+    string name = leaderboardName.empty() ? "PLAYER" : leaderboardName;
+    if (endlessScore > 0 &&
+        (leaderboardCount < LEADERBOARD_CAPACITY ||
+         endlessScore > leaderboardScores[LEADERBOARD_CAPACITY - 1]))
+    {
+        int position = leaderboardCount;
+        if (position >= LEADERBOARD_CAPACITY)
+            position = LEADERBOARD_CAPACITY - 1;
+
+        while (position > 0 && leaderboardScores[position - 1] < endlessScore)
+        {
+            if (position < LEADERBOARD_CAPACITY)
+            {
+                leaderboardScores[position] = leaderboardScores[position - 1];
+                leaderboardNames[position] = leaderboardNames[position - 1];
+            }
+            --position;
+        }
+
+        if (position < LEADERBOARD_CAPACITY)
+        {
+            leaderboardScores[position] = endlessScore;
+            leaderboardNames[position] = name;
+            if (leaderboardCount < LEADERBOARD_CAPACITY)
+                ++leaderboardCount;
+            saveLeaderboard();
+        }
+    }
+
+    endlessMessage = "RUN ENDED. Survival: " + to_string(endlessScore) +
+        " sec. Correct rotations: " + to_string(endlessOperations) +
+        ". Mistakes: " + to_string(endlessAlarm) +
+        ". Best survival: " + to_string(endlessBestScore) +
+        ". Score saved to leaderboard.";
     rebuildEndlessVisualTree();
 }
 
@@ -6290,66 +6257,56 @@ void Game::drawSettings()
 }
 
 
+
 void Game::drawEndlessMode()
 {
     float width = static_cast<float>(window.getSize().x);
-    drawCenteredText("ENDLESS AVL CHALLENGE", 25.f, 30);
+    drawCenteredText("ENDLESS AVL ROTATION CHALLENGE", 25.f, 27);
     drawText("SURVIVAL: " + to_string(static_cast<int>(endlessElapsed)) + " sec", { 25.f, 70.f }, 15);
-    drawText("SCORE: " + to_string(endlessScore), { 25.f, 100.f }, 15);
-    drawText("BEST: " + to_string(endlessBestScore), { 270.f, 100.f }, 15);
-    drawText("SOLVED: " + to_string(endlessOperations), { 520.f, 100.f }, 15);
-    drawText("ALARM: " + to_string(endlessAlarm) + " / 5", { 25.f, 130.f }, 15);
+    drawText("BEST: " + to_string(endlessBestScore) + " sec", { 270.f, 70.f }, 15);
+    drawText("CORRECT ROTATIONS: " + to_string(endlessOperations), { 520.f, 70.f }, 15);
+    drawText("MISTAKES: " + to_string(endlessAlarm) + " / 5", { 25.f, 100.f }, 15);
 
-    if (endlessActive) {
+    if (endlessActive)
+    {
         float left = endlessOperationInterval - endlessOperationTimer;
         if (left < 0.f) left = 0.f;
-        drawText("TIME LEFT: " + to_string(static_cast<int>(ceil(left))) + " sec", { 270.f, 130.f }, 15);
+        drawText("DECISION TIME: " + to_string(static_cast<int>(ceil(left))) + " sec",
+            { 270.f, 100.f }, 15);
     }
 
-    drawPanel({ 20.f, 165.f }, { width - 40.f, 345.f });
-    drawText("LIVE ENDLESS AVL TREE", { 35.f, 175.f }, 18);
+    drawPanel({ 20.f, 135.f }, { width - 40.f, 370.f });
+    drawText("LIVE AVL TREE (NEW NODE ALREADY INSERTED)", { 35.f, 145.f }, 17);
     renderer.drawTree(window, endlessVisualRoot);
 
-    drawPanel({ 20.f, 520.f }, { width - 40.f, 160.f });
-    drawText(endlessMessage, { 35.f, 528.f }, 12);
+    drawPanel({ 20.f, 515.f }, { width - 40.f, 165.f });
+    drawText(endlessMessage, { 35.f, 523.f }, 12);
 
-    if (!endlessActive) {
-        drawText("RUN FINISHED", { 35.f, 575.f }, 18);
+    if (!endlessActive)
+    {
+        drawText("RUN FINISHED - SURVIVAL SCORE: " + to_string(endlessScore),
+            { 35.f, 570.f }, 16);
         drawButton("MAIN MENU", { 30.f, 630.f }, { 150.f, 42.f });
         drawButton("PLAY AGAIN", { 200.f, 630.f }, { 190.f, 42.f });
         return;
     }
 
-    if (endlessChallengeType == 0) {
-        drawText("NUMBER: " + to_string(endlessPendingValue) + "   Missing = INSERT | Present = DELETE",
-            { 35.f, 565.f }, 16);
-        drawButton("INSERT", { 285.f, 615.f }, { 190.f, 45.f });
-        drawButton("DELETE", { 495.f, 615.f }, { 205.f, 45.f });
-    } else if (endlessChallengeType == 1) {
-        drawText("INSERTION ORDER: " + to_string(endlessRotationValues[0]) + " -> " +
-            to_string(endlessRotationValues[1]) + " -> " + to_string(endlessRotationValues[2]),
-            { 35.f, 565.f }, 16);
-        drawButton("LL", { 30.f, 615.f }, { 145.f, 45.f });
-        drawButton("RR", { 190.f, 615.f }, { 145.f, 45.f });
-        drawButton("LR", { 350.f, 615.f }, { 145.f, 45.f });
-        drawButton("RL", { 510.f, 615.f }, { 145.f, 45.f });
-    } else if (endlessChallengeType == 2) {
-        drawText(endlessBalanceDescription, { 35.f, 565.f }, 14);
-        drawButton("BALANCED", { 285.f, 615.f }, { 190.f, 45.f });
-        drawButton("UNBALANCED", { 495.f, 615.f }, { 205.f, 45.f });
-    } else if (endlessChallengeType == 3) {
-        drawText("INORDER SUCCESSOR OF NODE " + to_string(endlessSuccessorTarget) + " IS:",
-            { 35.f, 565.f }, 16);
-        for (int i = 0; i < 4; ++i)
-            drawButton(to_string(endlessChoices[i]), { 30.f + static_cast<float>(i) * 160.f, 615.f }, { 145.f, 45.f });
-    } else if (endlessChallengeType == 4) {
-        drawText("INSERT " + to_string(endlessPendingValue) + ". PATH: " + endlessInsertPath,
-            { 35.f, 565.f }, 13);
-        drawButton("LEFT", { 285.f, 615.f }, { 190.f, 45.f });
-        drawButton("RIGHT", { 495.f, 615.f }, { 205.f, 45.f });
-    }
+    drawText("INSERTED VALUE: " + to_string(endlessPendingValue),
+        { 35.f, 558.f }, 17);
 
-    drawButton("END RUN", { 810.f, 615.f }, { 160.f, 45.f });
+    if (endlessCorrectRotation != 4)
+        drawText("UNBALANCED NODE: " + to_string(endlessRotationValues[0]),
+            { 330.f, 558.f }, 16);
+    else
+        drawText("TREE STATUS: BALANCED - NO ROTATION REQUIRED",
+            { 330.f, 558.f }, 14);
+
+    drawButton("LL", { 30.f, 615.f }, { 140.f, 45.f });
+    drawButton("RR", { 180.f, 615.f }, { 140.f, 45.f });
+    drawButton("LR", { 330.f, 615.f }, { 140.f, 45.f });
+    drawButton("RL", { 480.f, 615.f }, { 140.f, 45.f });
+    drawButton("NONE", { 630.f, 615.f }, { 140.f, 45.f });
+    drawButton("END GAME", { 810.f, 615.f }, { 160.f, 45.f });
 }
 
 
