@@ -418,6 +418,31 @@ void BinaryTree::mirror()
     mirrorTree(root);
 }
 
+// Mirror one room. The gameplay calls this in postorder (bottom-up).
+bool BinaryTree::mirrorNodeRecursive(Node* node, int value)
+{
+    if (node == nullptr)
+        return false;
+
+    if (node->data == value)
+    {
+        Node* temp = node->left;
+        node->left = node->right;
+        node->right = temp;
+        return true;
+    }
+
+    if (mirrorNodeRecursive(node->left, value))
+        return true;
+
+    return mirrorNodeRecursive(node->right, value);
+}
+
+bool BinaryTree::mirrorNode(int value)
+{
+    return mirrorNodeRecursive(root, value);
+}
+
 // CHECK WHETHER TWO TREES ARE IDENTICAL
 bool BinaryTree::sameTree(Node* a, Node* b)
 {
