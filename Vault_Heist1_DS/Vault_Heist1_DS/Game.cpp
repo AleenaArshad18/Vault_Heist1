@@ -298,7 +298,7 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
         for (int i = 0; i < 5; ++i)
         {
             float tokenX = 290.f + static_cast<float>(i) * 82.f;
-            if (isMouseOver(mousePosition, { tokenX, 300.f }, { 70.f, 42.f }) && !binaryDraggingToken)
+            if (isMouseOver(mousePosition, { tokenX, 490.f }, { 70.f, 42.f }) && !binaryDraggingToken)
             {
                 const int values[5] = { 1, 2, 4, 5, 3 };
                 if (binaryTokenUsed[i]) return;
@@ -473,7 +473,7 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
             else if (isMouseOver(mousePosition, { width - 130.f, 285.f }, { 90.f, 38.f }))
             {
                 binarySymmetryChecked = true;
-                binaryLevelSuccess = binaryTree.isSymmetric();
+                binaryLevelSuccess = !binaryTree.isSymmetric();
                 if (!binaryLevelSuccess) registerPenalty(1, 25);
                 searchResult = binaryLevelSuccess ? "Correct! The mirrored tree is symmetric." : "Incorrect symmetry assessment.";
             }
@@ -4519,12 +4519,12 @@ void Game::drawBinaryGameplay()
             int tokenValues[5] = { 1, 2, 4, 5, 3 };
             float x = 290.f + static_cast<float>(i) * 82.f;
             RectangleShape token({ 48.f, 36.f });
-            token.setPosition({ x, 300.f });
+            token.setPosition({ x, 490.f });
             token.setFillColor(binaryTokenUsed[i] ? Color(55, 65, 75) : Color(40, 95, 145));
             token.setOutlineColor(Color::White);
             token.setOutlineThickness(2.f);
             window.draw(token);
-            drawText(to_string(tokenValues[i]), { x + 17.f, 308.f }, 17);
+            drawText(to_string(tokenValues[i]), { x + 17.f, 498.f }, 17);
         }
         const Vector2f slotPositions[5] = {
             { 475.f, 185.f }, { 385.f, 275.f }, { 565.f, 275.f },
