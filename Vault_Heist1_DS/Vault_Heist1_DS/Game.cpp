@@ -3,7 +3,6 @@
 #include <string>
 #include <fstream>
 #include <cmath>
-#include <filesystem>
 using namespace sf;
 using namespace std;
 //comment 2.2
@@ -687,7 +686,8 @@ void Game::update()
                 if (!duplicate) break;
                 value = randomGenerator.nextInt(10, 99);
             }
-            bool doInsert = endlessValueCount < 3 || randomGenerator.nextInt(0, 99) < 58;\n            if (endlessValueCount >= 80) doInsert = false;
+            bool doInsert = endlessValueCount < 3 || randomGenerator.nextInt(0, 99) < 58;
+            if (endlessValueCount >= 80) doInsert = false;
             if (doInsert && endlessValueCount < 256)
             {
                 avlTree.insert(value);
@@ -763,7 +763,7 @@ void Game::render()
                 static_cast<float>(windowSize.x),
                 static_cast<float>(windowSize.y)
                 });
-            backgroundTint.setFillColor(Color(18, 22, 35, static_cast<Uint8>(settings.backgroundDim)));
+            backgroundTint.setFillColor(Color(18, 22, 35, static_cast<unsigned char>(settings.backgroundDim)));
             window.draw(backgroundTint);
         }
     }
@@ -774,28 +774,11 @@ void Game::render()
     }
     else if (currentScreen == SETTINGS_SCREEN)
     {
-        if (isMouseOver(mousePosition, { centerX - 150.f, 220.f }, { 300.f, 55.f }))
-            settings.animationsEnabled = !settings.animationsEnabled;
-        else if (isMouseOver(mousePosition, { centerX - 150.f, 295.f }, { 300.f, 55.f }))
-            settings.hintsEnabled = !settings.hintsEnabled;
-        else if (isMouseOver(mousePosition, { centerX - 150.f, 370.f }, { 300.f, 55.f }))
-            settings.animationSpeed = (settings.animationSpeed + 1) % 3;
-        else if (isMouseOver(mousePosition, { centerX - 150.f, 445.f }, { 300.f, 55.f }))
-            settings.backgroundDim = settings.backgroundDim >= 200 ? 70 : settings.backgroundDim + 40;
-        else if (isMouseOver(mousePosition, { 30.f, 600.f }, { 150.f, 50.f }))
-        {
-            settingsManager.save(settings);
-            currentScreen = MAIN_MENU;
-        }
-        settingsManager.save(settings);
+        drawSettings();
     }
     else if (currentScreen == ENDLESS_SCREEN)
     {
-        if (isMouseOver(mousePosition, { 30.f, 620.f }, { 150.f, 50.f }))
-        {
-            stopEndlessMode();
-            currentScreen = MAIN_MENU;
-        }
+        drawEndlessMode();
     }
     else if (currentScreen == CAMPAIGN_MAP)
     {
@@ -842,15 +825,6 @@ void Game::render()
     {
         drawLeaderboard();
     }
-    else if (currentScreen == SETTINGS_SCREEN)
-    {
-        drawSettings();
-    }
-    else if (currentScreen == ENDLESS_SCREEN)
-    {
-        drawEndlessMode();
-    }
-
     window.display();
 }
 
@@ -902,7 +876,40 @@ void Game::handleMouseClick(Vector2i mousePosition)
             currentScreen = SETTINGS_SCREEN;
         }
     }
+    else if (currentScreen == SETTINGS_SCREEN)
+    {
+        if (isMouseOver(mousePosition, { centerX - 150.f, 220.f }, { 300.f, 55.f }))
+        {
+            settings.animationsEnabled = !settings.animationsEnabled;
+        }
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 295.f }, { 300.f, 55.f }))
+        {
+            settings.hintsEnabled = !settings.hintsEnabled;
+        }
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 370.f }, { 300.f, 55.f }))
+        {
+            settings.animationSpeed = (settings.animationSpeed + 1) % 3;
+        }
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 445.f }, { 300.f, 55.f }))
+        {
+            settings.backgroundDim = settings.backgroundDim >= 200 ? 70 : settings.backgroundDim + 40;
+        }
+        else if (isMouseOver(mousePosition, { 30.f, 600.f }, { 150.f, 50.f }))
+        {
+            settingsManager.save(settings);
+            currentScreen = MAIN_MENU;
+        }
 
+        settingsManager.save(settings);
+    }
+    else if (currentScreen == ENDLESS_SCREEN)
+    {
+        if (isMouseOver(mousePosition, { 30.f, 620.f }, { 190.f, 50.f }))
+        {
+            stopEndlessMode();
+            currentScreen = MAIN_MENU;
+        }
+    }
     else if (currentScreen == CAMPAIGN_MAP)
     {
         if (isMouseOver(mousePosition, { centerX - 150.f, 210.f }, { 300.f, 60.f })
@@ -5778,11 +5785,28 @@ void Game::startEndlessMode()
 void Game::stopEndlessMode()
 {
     endlessActive = false;
-    int survivalBonus = static_cast<int>(endlessElapsed) * 2;\n    std::ofstream endlessFile("endless_scores.txt", std::ios::app);\n    if (endlessFile) endlessFile << static_cast<int>(endlessElapsed) << " " << endlessScore << " " << endlessOperations << " " << campaignRandomSeed << std::endl;
+
+    int survivalBonus = static_cast<int>(endlessElapsed) * 2;
     endlessScore += survivalBonus;
-    if (endlessScore > endlessBestScore) endlessBestScore = endlessScore;
-    endlessMessage = "Run ended. Survival: " + to_string(static_cast<int>(endlessElapsed)) +
+
+    if (endlessScore > endlessBestScore)
+    {
+        endlessBestScore = endlessScore;
+    }
+
+    ofstream endlessFile("endless_scores.txt", ios::app);
+    if (endlessFile)
+    {
+        endlessFile << static_cast<int>(endlessElapsed) << " "
+            << endlessScore << " "
+            << endlessOperations << " "
+            << campaignRandomSeed << endl;
+    }
+
+    endlessMessage = "Run ended. Survival: " +
+        to_string(static_cast<int>(endlessElapsed)) +
         " sec | Score: " + to_string(endlessScore);
+
     rebuildAVLVisualTree();
 }
 
