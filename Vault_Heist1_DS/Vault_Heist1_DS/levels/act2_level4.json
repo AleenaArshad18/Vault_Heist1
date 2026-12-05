@@ -1,0 +1,20 @@
+{
+  "act": 2,
+  "level": 4,
+  "seed": 20261214,
+  "title": "Act 2 Level 4 - Range Raid",
+  "description": "Search for all BST values inside the requested inclusive range.",
+  "initialValues": [
+    50,
+    30,
+    70,
+    20,
+    40,
+    60,
+    80
+  ],
+  "secondaryValues": [
+    30,
+    60
+  ]
+}
