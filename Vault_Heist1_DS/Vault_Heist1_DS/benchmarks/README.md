@@ -1,8 +1,12 @@
 # Data Structure Benchmarks
 
-From a Visual Studio Developer Command Prompt, run:
+Run from a Visual Studio Developer Command Prompt in the project directory:
 
-    cl /O2 /std:c++20 /EHsc DataStructureBenchmarks.cpp ..\BST.cpp ..\AVLTree.cpp ..\MaxHeap.cpp /Fe:DataStructureBenchmarks.exe
-    DataStructureBenchmarks.exe
+```bat
+cl /O2 /std:c++20 /EHsc benchmarks\DataStructureBenchmarks.cpp BST.cpp AVLTree.cpp MaxHeap.cpp /Fe:DataStructureBenchmarks.exe
+DataStructureBenchmarks.exe
+```
 
-The benchmark compares BST and AVL build height/time, AVL order-statistic query time, bottom-up heap construction and Heap Sort. Timings depend on CPU/compiler; record the processor, compiler, Release configuration and input seed in the report. Never compare Debug timings with Release timings.
+The benchmark compares sorted insertion into BST and AVL (height and elapsed time), repeated AVL kth-smallest queries, bottom-up heap construction, and Heap Sort.
+
+Use Release or `/O2`, not Debug, for timing comparisons. Record CPU, compiler version, build mode and input size with results. Timings vary by machine and are not correctness tests.
