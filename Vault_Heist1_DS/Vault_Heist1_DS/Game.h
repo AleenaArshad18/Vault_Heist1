@@ -181,6 +181,8 @@ private:
     void drawEndlessMode();
     void startEndlessMode();
     void stopEndlessMode();
+    void createEndlessChallenge();
+    void submitEndlessAnswer();
     void saveCampaign();
     void completeCurrentLevel();
     void handleResultClick(Vector2i mousePosition);
@@ -230,6 +232,12 @@ private:
     unsigned int campaignRandomSeed = 20261205u;
     int endlessValues[256] = {};
     int endlessValueCount = 0;
+    int endlessPendingValue = -1;
+    bool endlessPendingInsert = true;
+    bool endlessChallengeActive = false;
+    int endlessAlarm = 0;
+    string endlessInput = "";
+    string endlessHint = "";
     LayoutEngine layoutEngine;
     Renderer renderer;
     Font uiFont;
@@ -246,6 +254,7 @@ private:
     VisualNode* avlVisualRoot = nullptr;
     string searchInput = "";
     string searchResult = "";
+    string hintMessage = "";
     bool searchInputActive = false;
     MaxHeap maxHeap;
     VisualNode* heapVisualRoot = nullptr;
