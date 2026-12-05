@@ -1,0 +1,19 @@
+{
+  "act": 3,
+  "level": 2,
+  "seed": 20261216,
+  "title": "Act 3 Level 2 - AVL Tree",
+  "description": "Campaign configuration for AVL Tree challenge 2.",
+  "initialValues": [
+    30,
+    20,
+    40,
+    50
+  ],
+  "secondaryValues": [
+    30,
+    20,
+    40,
+    50
+  ]
+}

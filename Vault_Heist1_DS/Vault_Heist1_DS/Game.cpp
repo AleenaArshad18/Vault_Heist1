@@ -196,6 +196,10 @@ Game::Game() : sandboxHeap(20), maxHeap(10)
 
     positionGameplayTree();;
     loadLeaderboard();
+    settingsManager.load(settings);
+    randomGenerator.setSeed(campaignRandomSeed);
+    campaignSave.load(levelStars, levelScores, levelCompleted, actUnlocked, levelUnlocked, playerScore, finalVaultUnlocked, selectedAct, selectedLevel, campaignRandomSeed);
+    randomGenerator.setSeed(campaignRandomSeed);
     resetSandbox();
 }
 
@@ -667,6 +671,51 @@ void Game::update()
         }
     }
 
+    if (currentScreen == ENDLESS_SCREEN && endlessActive)
+    {
+        endlessElapsed += deltaTime;
+        endlessOperationTimer += deltaTime;
+        if (endlessOperationTimer >= endlessOperationInterval)
+        {
+            endlessOperationTimer = 0.f;
+            int value = randomGenerator.nextInt(10, 99);
+            for (int attempt = 0; attempt < 100; ++attempt)
+            {
+                bool duplicate = false;
+                for (int i = 0; i < endlessValueCount; ++i)
+                    if (endlessValues[i] == value) duplicate = true;
+                if (!duplicate) break;
+                value = randomGenerator.nextInt(10, 99);
+            }
+            bool doInsert = endlessValueCount < 3 || randomGenerator.nextInt(0, 99) < 58;\n            if (endlessValueCount >= 80) doInsert = false;
+            if (doInsert && endlessValueCount < 256)
+            {
+                avlTree.insert(value);
+                endlessValues[endlessValueCount++] = value;
+                endlessMessage = "Security inserted " + to_string(value) + ". AVL auto-balanced.";
+                endlessOperations++;
+                endlessScore += 10;
+            }
+            else if (endlessValueCount > 0)
+            {
+                int index = randomGenerator.nextInt(0, endlessValueCount - 1);
+                int removed = endlessValues[index];
+                avlTree.remove(removed);
+                for (int i = index; i < endlessValueCount - 1; ++i) endlessValues[i] = endlessValues[i + 1];
+                --endlessValueCount;
+                endlessMessage = "Security removed " + to_string(removed) + ". AVL rebalanced.";
+                endlessOperations++;
+                endlessScore += 15;
+            }
+            rebuildAVLVisualTree();
+            endlessOperationInterval = 2.5f - (endlessElapsed / 90.f);
+            if (endlessOperationInterval < 0.55f) endlessOperationInterval = 0.55f;
+            if (!avlTree.isBalanced() || endlessValueCount >= 80 || (endlessValueCount == 0 && endlessOperations > 12))
+            {
+                stopEndlessMode();
+            }
+        }
+    }
     if (currentScreen == GAMEPLAY && levelFailedByAlarm)
     {
         currentScreen = RESULT_SCREEN;
@@ -685,18 +734,9 @@ void Game::render()
     if (!backgroundLoadAttempted)
     {
         backgroundLoadAttempted = true;
-        string imagePath = "C:/Users/HP/source/repos/Vault_Heist1/Vault_Heist1_DS/Vault_Heist1_DS/assets/images/game_background.jpeg";
-
-        ifstream testImage(imagePath);
-
-        cout << "\nIMAGE PATH CHECK\n";
-        cout << "Current directory: " << filesystem::current_path() << endl;
-        cout << "File found: " << (testImage.good() ? "YES" : "NO") << endl;
-
-        testImage.close();
-        backgroundLoaded = backgroundTexture.loadFromFile(
-            "C:/Users/HP/source/repos/Vault_Heist1/Vault_Heist1_DS/Vault_Heist1_DS/assets/images/game_background.jpeg"
-        );
+        backgroundLoaded = backgroundTexture.loadFromFile("assets/images/background2-d1.jpeg");
+        if (!backgroundLoaded)
+            backgroundLoaded = backgroundTexture.loadFromFile("assets/images/game_background.jpeg.jpeg");
     }
 
     window.clear(Color(18, 22, 35));
@@ -723,7 +763,7 @@ void Game::render()
                 static_cast<float>(windowSize.x),
                 static_cast<float>(windowSize.y)
                 });
-            backgroundTint.setFillColor(Color(18, 22, 35, 145));
+            backgroundTint.setFillColor(Color(18, 22, 35, static_cast<Uint8>(settings.backgroundDim)));
             window.draw(backgroundTint);
         }
     }
@@ -731,6 +771,31 @@ void Game::render()
     if (currentScreen == MAIN_MENU)
     {
         drawMainMenu();
+    }
+    else if (currentScreen == SETTINGS_SCREEN)
+    {
+        if (isMouseOver(mousePosition, { centerX - 150.f, 220.f }, { 300.f, 55.f }))
+            settings.animationsEnabled = !settings.animationsEnabled;
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 295.f }, { 300.f, 55.f }))
+            settings.hintsEnabled = !settings.hintsEnabled;
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 370.f }, { 300.f, 55.f }))
+            settings.animationSpeed = (settings.animationSpeed + 1) % 3;
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 445.f }, { 300.f, 55.f }))
+            settings.backgroundDim = settings.backgroundDim >= 200 ? 70 : settings.backgroundDim + 40;
+        else if (isMouseOver(mousePosition, { 30.f, 600.f }, { 150.f, 50.f }))
+        {
+            settingsManager.save(settings);
+            currentScreen = MAIN_MENU;
+        }
+        settingsManager.save(settings);
+    }
+    else if (currentScreen == ENDLESS_SCREEN)
+    {
+        if (isMouseOver(mousePosition, { 30.f, 620.f }, { 150.f, 50.f }))
+        {
+            stopEndlessMode();
+            currentScreen = MAIN_MENU;
+        }
     }
     else if (currentScreen == CAMPAIGN_MAP)
     {
@@ -777,6 +842,14 @@ void Game::render()
     {
         drawLeaderboard();
     }
+    else if (currentScreen == SETTINGS_SCREEN)
+    {
+        drawSettings();
+    }
+    else if (currentScreen == ENDLESS_SCREEN)
+    {
+        drawEndlessMode();
+    }
 
     window.display();
 }
@@ -805,20 +878,28 @@ void Game::handleMouseClick(Vector2i mousePosition)
 
     if (currentScreen == MAIN_MENU)
     {
-        if (isMouseOver(mousePosition, { centerX - 150.f, 260.f }, { 300.f, 55.f }))
+        if (isMouseOver(mousePosition, { centerX - 150.f, 225.f }, { 300.f, 48.f }))
         {
             currentScreen = CAMPAIGN_MAP;
         }
-        else if (isMouseOver(mousePosition, { centerX - 150.f, 335.f }, { 300.f, 55.f }))
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 345.f }, { 300.f, 48.f }))
         {
             resetSandbox();
             currentScreen = SANDBOX;
         }
-        else if (isMouseOver(mousePosition, { centerX - 150.f, 410.f }, { 300.f, 55.f }))
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 285.f }, { 300.f, 48.f }))
+        {
+            startEndlessMode();
+        }
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 405.f }, { 300.f, 48.f }))
         {
             leaderboardNameActive = false;
             leaderboardMessage = "Complete campaign levels to earn points.";
             currentScreen = LEADERBOARD;
+        }
+        else if (isMouseOver(mousePosition, { centerX - 150.f, 465.f }, { 300.f, 48.f }))
+        {
+            currentScreen = SETTINGS_SCREEN;
         }
     }
 
@@ -1983,6 +2064,7 @@ void Game::completeCurrentLevel()
         }
     }
 
+    saveCampaign();
     currentScreen = RESULT_SCREEN;
 }
 
@@ -2005,9 +2087,11 @@ void Game::drawMainMenu()
 
     float centerX = static_cast<float>(window.getSize().x) / 2.f;
 
-    drawButton("CAMPAIGN", { centerX - 150.f, 260.f }, { 300.f, 55.f });
-    drawButton("SANDBOX", { centerX - 150.f, 335.f }, { 300.f, 55.f });
-    drawButton("LEADERBOARD", { centerX - 150.f, 410.f }, { 300.f, 55.f });
+    drawButton("CAMPAIGN", { centerX - 150.f, 225.f }, { 300.f, 48.f });
+    drawButton("ENDLESS MODE", { centerX - 150.f, 285.f }, { 300.f, 48.f });
+    drawButton("SANDBOX", { centerX - 150.f, 345.f }, { 300.f, 48.f });
+    drawButton("LEADERBOARD", { centerX - 150.f, 405.f }, { 300.f, 48.f });
+    drawButton("SETTINGS", { centerX - 150.f, 465.f }, { 300.f, 48.f });
 }
 
 
@@ -5664,3 +5748,74 @@ void Game::resetBSTInsertion()
     bstLevelSuccess = false;
 }
 
+
+
+void Game::saveCampaign()
+{
+    campaignSave.save(levelStars, levelScores, levelCompleted, actUnlocked,
+        levelUnlocked, playerScore, finalVaultUnlocked, selectedAct,
+        selectedLevel, campaignRandomSeed);
+}
+
+void Game::startEndlessMode()
+{
+    avlTree.reset();
+    endlessValueCount = 0;
+    endlessElapsed = 0.f;
+    endlessOperationTimer = 0.f;
+    endlessOperationInterval = 2.5f;
+    endlessScore = 0;
+    endlessOperations = 0;
+    endlessMessage = "Survive as long as possible.";
+    campaignRandomSeed = static_cast<unsigned int>(randomGenerator.nextInt(1, 2147483000));
+    randomGenerator.setSeed(campaignRandomSeed);
+    endlessActive = true;
+    endlessClock.restart();
+    rebuildAVLVisualTree();
+    currentScreen = ENDLESS_SCREEN;
+}
+
+void Game::stopEndlessMode()
+{
+    endlessActive = false;
+    int survivalBonus = static_cast<int>(endlessElapsed) * 2;\n    std::ofstream endlessFile("endless_scores.txt", std::ios::app);\n    if (endlessFile) endlessFile << static_cast<int>(endlessElapsed) << " " << endlessScore << " " << endlessOperations << " " << campaignRandomSeed << std::endl;
+    endlessScore += survivalBonus;
+    if (endlessScore > endlessBestScore) endlessBestScore = endlessScore;
+    endlessMessage = "Run ended. Survival: " + to_string(static_cast<int>(endlessElapsed)) +
+        " sec | Score: " + to_string(endlessScore);
+    rebuildAVLVisualTree();
+}
+
+void Game::drawSettings()
+{
+    float cx = static_cast<float>(window.getSize().x) / 2.f;
+    drawCenteredText("SETTINGS", 105.f, 42);
+    drawButton(string("ANIMATIONS: ") + (settings.animationsEnabled ? "ON" : "OFF"),
+        { cx - 150.f, 220.f }, { 300.f, 55.f });
+    drawButton(string("HINTS: ") + (settings.hintsEnabled ? "ON" : "OFF"),
+        { cx - 150.f, 295.f }, { 300.f, 55.f });
+    string speed = settings.animationSpeed == 0 ? "SLOW" :
+        (settings.animationSpeed == 1 ? "NORMAL" : "FAST");
+    drawButton("ANIMATION SPEED: " + speed,
+        { cx - 150.f, 370.f }, { 300.f, 55.f });
+    drawButton("BACKGROUND DIM: " + to_string(settings.backgroundDim),
+        { cx - 150.f, 445.f }, { 300.f, 55.f });
+    drawButton("BACK / SAVE", { 30.f, 600.f }, { 150.f, 50.f });
+}
+
+void Game::drawEndlessMode()
+{
+    drawCenteredText("ENDLESS AVL SURVIVAL", 45.f, 34);
+    drawText("SURVIVAL: " + to_string(static_cast<int>(endlessElapsed)) + " sec",
+        { 35.f, 95.f }, 19);
+    drawText("SCORE: " + to_string(endlessScore) + "    OPERATIONS: " +
+        to_string(endlessOperations), { 35.f, 125.f }, 17);
+    drawText("NEXT OPERATION IN: " +
+        to_string(static_cast<int>(endlessOperationInterval * 10.f) / 10.f) + " sec",
+        { 35.f, 155.f }, 15);
+    drawPanel({ 20.f, 195.f }, { static_cast<float>(window.getSize().x) - 40.f, 365.f });
+    drawText("LIVE AVL TREE", { 40.f, 210.f }, 20);
+    renderer.drawTree(window, avlVisualRoot);
+    drawText(endlessMessage, { 35.f, 575.f }, 15);
+    drawButton("END RUN / MENU", { 30.f, 620.f }, { 190.f, 50.f });
+}
