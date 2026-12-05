@@ -679,6 +679,14 @@ void Game::update()
         {
             endlessOperationTimer = 0.f;
             int value = randomGenerator.nextInt(10, 99);
+            for (int attempt = 0; attempt < 100; ++attempt)
+            {
+                bool duplicate = false;
+                for (int i = 0; i < endlessValueCount; ++i)
+                    if (endlessValues[i] == value) duplicate = true;
+                if (!duplicate) break;
+                value = randomGenerator.nextInt(10, 99);
+            }
             bool doInsert = endlessValueCount < 3 || randomGenerator.nextInt(0, 99) < 58;\n            if (endlessValueCount >= 80) doInsert = false;
             if (doInsert && endlessValueCount < 256)
             {
