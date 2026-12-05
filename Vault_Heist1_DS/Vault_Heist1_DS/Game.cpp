@@ -6019,33 +6019,33 @@ string Game::getCurrentLevelHint() const
 {
     if (selectedAct == 1)
     {
-        if (selectedLevel == 1) return "Preorder: ROOT, then LEFT, then RIGHT.";
-        if (selectedLevel == 2) return "First preorder value is root; inorder splits left and right subtrees.";
-        if (selectedLevel == 3) return "Height counts levels; diameter counts nodes on the longest path.";
-        if (selectedLevel == 4) return "LCA is the lowest shared ancestor. Trace root to the target for its path.";
-        return "Mirror the tree by swapping LEFT and RIGHT at every node.";
+        if (selectedLevel == 1) return "Preorder:\nROOT, LEFT, RIGHT.";
+        if (selectedLevel == 2) return "First preorder value is ROOT.\nInorder splits LEFT and RIGHT.";
+        if (selectedLevel == 3) return "Height = number of levels.\nDiameter = longest path\nin number of nodes.";
+        if (selectedLevel == 4) return "LCA = lowest shared ancestor.\nTrace ROOT to the target\nfor its path.";
+        return "Mirror: swap LEFT and RIGHT\nat every node.";
     }
     if (selectedAct == 2)
     {
-        if (selectedLevel == 1) return "Compare target: smaller = LEFT, larger = RIGHT.";
-        if (selectedLevel == 2) return "Compare the new value at each node until its correct empty child position.";
-        if (selectedLevel == 3) return "Deletion: leaf = 0 children; one-child = 1; two-child = use inorder successor.";
-        if (selectedLevel == 4) return "Below range: prune LEFT. Above range: prune RIGHT. Inside: inspect both sides.";
-        return "Sorted insertions make a BST skewed. Compare each value and follow the correct side.";
+        if (selectedLevel == 1) return "Compare target: smaller = LEFT,\nlarger = RIGHT.";
+        if (selectedLevel == 2) return "Compare at each node until\nyou find an empty child.";
+        if (selectedLevel == 3) return "Leaf: 0 children. One-child: 1.\nTwo-child: use inorder successor.";
+        if (selectedLevel == 4) return "Below range: prune LEFT.\nAbove: prune RIGHT.\nInside: inspect both sides.";
+        return "Sorted inserts can skew a BST.\nCompare each value and choose\nthe correct side.";
     }
     if (selectedAct == 3)
     {
-        if (selectedLevel == 1) return "Balance factor = height(LEFT) - height(RIGHT); valid values: -1, 0, +1.";
-        if (selectedLevel == 2) return "RR imbalance needs LEFT rotation; LL imbalance needs RIGHT rotation.";
-        if (selectedLevel == 3) return "LR = LEFT rotation on child, then RIGHT on root. RL is the opposite.";
-        if (selectedLevel == 4) return "Insert/delete like a BST, then rebalance ancestors while returning to root.";
-        return "Kth uses subtree sizes; rank counts values <= x; range count counts values in [low, high].";
+        if (selectedLevel == 1) return "BF = height(LEFT) - height(RIGHT).\nValid factors: -1, 0, +1.";
+        if (selectedLevel == 2) return "RR needs LEFT rotation.\nLL needs RIGHT rotation.";
+        if (selectedLevel == 3) return "LR: LEFT on child, then RIGHT\non root. RL is the opposite.";
+        if (selectedLevel == 4) return "Insert/delete like a BST, then\nrebalance ancestors up to root.";
+        return "Kth uses subtree sizes. Rank\ncounts values <= x. Range count\ncounts values in [low, high].";
     }
     if (selectedAct == 4)
     {
-        if (selectedLevel == 1 || selectedLevel == 2) return "Max Heap rule: every parent must be >= both children.";
-        if (selectedLevel == 3 || selectedLevel == 4) return "Swap ROOT with LAST, remove LAST, then swap with the LARGER child.";
-        return "Build a Max Heap, then repeatedly move the maximum to the sorted region.";
+        if (selectedLevel == 1 || selectedLevel == 2) return "Max Heap: each parent must be\ngreater than or equal to\nboth children.";
+        if (selectedLevel == 3 || selectedLevel == 4) return "Swap ROOT with LAST. Remove LAST.\nThen swap with the LARGER child.";
+        return "Build a Max Heap, then move\neach maximum to the sorted region.";
     }
     return "Read the mission and complete the displayed task.";
 }
