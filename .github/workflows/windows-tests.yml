@@ -1,0 +1,39 @@
+name: Windows model tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  model-tests:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build model and level-data tests
+        working-directory: Vault_Heist1_DS/Vault_Heist1_DS
+        shell: cmd
+        run: cl /nologo /std:c++20 /EHsc tests\DataStructureTests.cpp BinaryTree.cpp BST.cpp AVLTree.cpp MaxHeap.cpp LevelRepository.cpp SeededRandom.cpp /Fe:DataStructureTests.exe
+
+      - name: Run model and level-data tests
+        working-directory: Vault_Heist1_DS/Vault_Heist1_DS
+        shell: cmd
+        run: DataStructureTests.exe
+
+      - name: Build benchmarks
+        working-directory: Vault_Heist1_DS/Vault_Heist1_DS
+        shell: cmd
+        run: cl /nologo /O2 /std:c++20 /EHsc benchmarks\DataStructureBenchmarks.cpp BST.cpp AVLTree.cpp MaxHeap.cpp /Fe:DataStructureBenchmarks.exe
+
+      - name: Run benchmarks
+        working-directory: Vault_Heist1_DS/Vault_Heist1_DS
+        shell: cmd
+        run: DataStructureBenchmarks.exe
