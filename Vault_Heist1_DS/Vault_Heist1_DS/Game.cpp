@@ -963,8 +963,31 @@ void Game::processEvents()
         {
             if (mouse->button == Mouse::Button::Left)
             {
-                handleMouseClick(mouse->position);
+                if (currentScreen == GAMEPLAY && selectedAct == 1 && selectedLevel == 2)
+                {
+                    float w = static_cast<float>(window.getSize().x);
+                    if (isMouseOver(mouse->position, { w - 230.f, 460.f }, { 190.f, 35.f }))
+                        handleBinaryGameplayClick(mouse->position);
+                    else
+                        handleBinaryGameplayClick(mouse->position);
+                }
+                else if (currentScreen == GAMEPLAY && selectedAct == 1)
+                    handleBinaryGameplayClick(mouse->position);
+                else
+                    handleMouseClick(mouse->position);
             }
+        }
+
+        if (const auto* moved = event->getIf<Event::MouseMoved>())
+        {
+            if (binaryDraggingToken)
+                binaryDragPosition = { static_cast<float>(moved->position.x), static_cast<float>(moved->position.y) };
+        }
+
+        if (const auto* released = event->getIf<Event::MouseButtonReleased>())
+        {
+            if (released->button == Mouse::Button::Left && binaryDraggingToken)
+                handleBinaryGameplayRelease(released->position);
         }
 
         // ---------------------------------
@@ -1483,6 +1506,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 searchInput = "";
                 searchInputActive = false;
                 rebuildBinaryVisualTree();
+                initializeBinaryInteraction();
             }
             else if (selectedAct == 3)
             {
