@@ -9,7 +9,7 @@
 #include "BST.h"
 #include "MaxHeap.h"
 #include "AnimationController.h"
-#include "CampaignSave.h"
+#include "LevelRepository.h"
 #include "GameSettings.h"
 #include "SeededRandom.h"
 
@@ -184,7 +184,6 @@ private:
     void stopEndlessMode();
     void createEndlessChallenge();
     void submitEndlessAnswer(bool chooseInsert);
-    void saveCampaign();
     void completeCurrentLevel();
     void handleResultClick(Vector2i mousePosition);
     void positionGameplayTree();
@@ -228,7 +227,7 @@ private:
     string endlessMessage = "Survive as long as possible.";
     GameSettings settings;
     SettingsManager settingsManager;
-    CampaignSave campaignSave;
+    LevelRepository levelRepository;
     SeededRandom randomGenerator;
     unsigned int campaignRandomSeed = 20261205u;
     int endlessValues[256] = {};
