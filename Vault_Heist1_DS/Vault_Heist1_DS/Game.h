@@ -183,7 +183,7 @@ private:
     void startEndlessMode();
     void stopEndlessMode();
     void createEndlessChallenge();
-    void submitEndlessAnswer();
+    void submitEndlessAnswer(bool chooseInsert);
     void saveCampaign();
     void completeCurrentLevel();
     void handleResultClick(Vector2i mousePosition);
