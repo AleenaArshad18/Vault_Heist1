@@ -153,10 +153,13 @@ void Game::handleBinaryGameplayRelease(Vector2i mousePosition)
 
     binaryDraggingToken = false;
     int slot = -1;
+    const Vector2f slotPositions[5] = {
+        { 475.f, 185.f }, { 385.f, 275.f }, { 565.f, 275.f },
+        { 340.f, 365.f }, { 430.f, 365.f }
+    };
     for (int i = 0; i < 5; ++i)
     {
-        float slotX = 290.f + static_cast<float>(i) * 82.f;
-        if (isMouseOver(mousePosition, { slotX, 390.f }, { 70.f, 42.f }))
+        if (isMouseOver(mousePosition, slotPositions[i], { 58.f, 42.f }))
         {
             slot = i;
             break;
@@ -168,50 +171,50 @@ void Game::handleBinaryGameplayRelease(Vector2i mousePosition)
         binaryPlacedValues[slot] = binaryDraggedToken;
         binarySlotFilled[slot] = true;
         binaryPlacedCount++;
-        searchResult = "Room token placed. Fill all five slots.";
     }
     else
     {
-        searchResult = "Drop the room token into an empty slot.";
+        searchResult = "Drop the token into an empty room slot.";
     }
     binaryDraggedToken = -1;
 
     if (binaryPlacedCount == 5)
     {
-        int inorder[] = { 4, 2, 5, 1, 3 };
-        int seen[5] = {};
+        const int expectedSlots[5] = { 1, 2, 3, 4, 5 };
         bool valid = true;
         for (int i = 0; i < 5; ++i)
-        {
-            bool found = false;
-            for (int j = 0; j < 5; ++j)
-            {
-                if (binaryPlacedValues[i] == inorder[j] && !seen[j])
-                {
-                    seen[j] = 1;
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) valid = false;
-        }
+            if (binaryPlacedValues[i] != expectedSlots[i]) valid = false;
 
         if (valid)
         {
-            binaryTree.buildFromPreorderInorder(binaryPlacedValues, inorder, 5);
+            int preorder[5] = { 1, 2, 4, 5, 3 };
+            int inorder[5] = { 4, 2, 5, 1, 3 };
+            if (currentLevelDefinitionLoaded &&
+                currentLevelDefinition.initialCount == 5 &&
+                currentLevelDefinition.secondaryCount == 5)
+            {
+                binaryTree.buildFromPreorderInorder(
+                    currentLevelDefinition.initialValues,
+                    currentLevelDefinition.secondaryValues, 5);
+            }
+            else
+                binaryTree.buildFromPreorderInorder(preorder, inorder, 5);
+
             rebuildBinaryVisualTree();
             binaryReconstructionDone = true;
             binaryLevelSuccess = true;
-            searchResult = "Tree reconstructed from the dragged preorder tokens and given inorder.";
+            searchResult = "Correct! All rooms are in their reconstructed positions.";
         }
         else
         {
             registerPenalty(1, 25);
-            searchResult = "A room is missing or duplicated. Remove/reset the tokens and try again.";
+            searchResult = "One or more rooms are in the wrong position. Reset and try again.";
             binaryPlacedCount = 0;
             for (int i = 0; i < 5; ++i) binarySlotFilled[i] = false;
         }
     }
+    else if (slot >= 0)
+        searchResult = "Room placed. Continue placing the remaining tokens.";
 }
 
 void Game::handleBinaryGameplayClick(Vector2i mousePosition)
@@ -338,7 +341,7 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
             binaryInputField = 2;
             return;
         }
-        if (isMouseOver(mousePosition, { width - 230.f, 305.f }, { 190.f, 35.f }))
+        if (isMouseOver(mousePosition, { width - 230.f, 335.f }, { 190.f, 35.f }))
         {
             binaryInputField = 0;
             if (binaryHeightShown && binaryDiameterInput == to_string(binaryTree.diameter()))
@@ -400,9 +403,12 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
             binaryTree.pathTo(binaryLcaSecondRoom, secondPath, bCount);
             int common = 0;
             while (common < aCount && common < bCount && firstPath[common] == secondPath[common]) common++;
+            int lcaIndex = common - 1;
             binaryExpectedPathCount = 0;
-            for (int i = 0; i < aCount; ++i) binaryExpectedPath[binaryExpectedPathCount++] = firstPath[i];
-            for (int i = bCount - 1; i >= common; --i) binaryExpectedPath[binaryExpectedPathCount++] = secondPath[i];
+            for (int i = aCount - 1; i >= lcaIndex; --i)
+                binaryExpectedPath[binaryExpectedPathCount++] = firstPath[i];
+            for (int i = lcaIndex + 1; i < bCount; ++i)
+                binaryExpectedPath[binaryExpectedPathCount++] = secondPath[i];
             binaryPathProgress = 0;
             clearHighlights(binaryVisualRoot);
             searchResult = "Correct LCA. Trace the path from the first room to the second.";
