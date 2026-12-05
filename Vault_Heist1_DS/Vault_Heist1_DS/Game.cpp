@@ -247,6 +247,11 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
         {
             if (isMouseOver(mousePosition, { width - 230.f, modeY[mode] }, { 190.f, 32.f }))
             {
+                if (binaryTraversalDone[mode])
+                {
+                    searchResult = "This traversal is already complete.";
+                    return;
+                }
                 binaryTraversalMode = mode;
                 clearHighlights(binaryVisualRoot);
                 for (int i = 0; i < binaryTraversalProgress[mode]; ++i)
@@ -337,6 +342,13 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
             }
             else
             {
+                if (index >= 0)
+                {
+                    binaryRoomHeightDone[index] = false;
+                    binaryRoomHeightEntered[index] = 0;
+                }
+                binaryDiameterShown = false;
+                binaryLevelSuccess = false;
                 registerPenalty(1, 25);
                 searchResult = "Incorrect room height. Select a room and count its longest downward path in levels.";
             }
