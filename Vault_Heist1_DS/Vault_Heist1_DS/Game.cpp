@@ -2270,7 +2270,7 @@ void Game::drawLevelIntro()
         drawCenteredText("Maintain a height-balanced search tree.", 270.f, 20);
         drawCenteredText("Explore rotations, insertion and deletion.", 310.f, 18);
     }
-    else if (!currentLevelDefinitionLoaded && selectedAct == 4)
+    else if (selectedAct == 4)
     {
         drawCenteredText("ACT 4 - HEAP FORTRESS", 100.f, 38);
 
@@ -2305,7 +2305,7 @@ void Game::drawLevelIntro()
             drawCenteredText("Arrange the final array in ascending order.", 310.f, 18);
         }
     }
-    else if (!currentLevelDefinitionLoaded && selectedAct == 2)
+    else if (selectedAct == 2)
     {
         drawCenteredText("ACT 2 - BINARY SEARCH TREE", 100.f, 34);
         drawCenteredText("LEVEL " + to_string(selectedLevel), 190.f, 28);
