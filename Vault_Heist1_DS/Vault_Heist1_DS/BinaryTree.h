@@ -1,10 +1,7 @@
-
 #pragma once
-
 #include "BST.h"
 
-class BinaryTree
-{
+class BinaryTree{
 private:
     Node* root;
 

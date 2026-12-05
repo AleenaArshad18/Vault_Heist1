@@ -1,13 +1,12 @@
 #pragma once
-
 #include "AVLNode.h"
 #include <string>
+using namespace std;
 
-class AVLTree
-{
+class AVLTree{
 private:
     AVLNode* root;
-    std::string lastRotation;
+    string lastRotation;
 
     int height(AVLNode* node);
     int getSize(AVLNode* node);
@@ -52,6 +51,6 @@ public:
     bool isBalanced();
 
     AVLNode* getRoot();
-    std::string getLastRotation() const;
+    string getLastRotation() const;
     void clearLastRotation();
 };

@@ -15,12 +15,13 @@
 
 using namespace sf;
 using namespace std;
-class Game
-{
+class Game{
+
 public:
     Game();
     void run();
     ~Game();
+
 private:
     static const int MAIN_MENU = 0;
     static const int CAMPAIGN_MAP = 1;

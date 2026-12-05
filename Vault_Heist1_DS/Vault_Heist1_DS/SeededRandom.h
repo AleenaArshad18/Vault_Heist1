@@ -1,9 +1,13 @@
 #pragma once
 #include <random>
+using namespace std;
+
+
 class SeededRandom
 {
- std::mt19937 engine;
+ mt19937 engine;
  unsigned int seedValue;
+
 public:
  explicit SeededRandom(unsigned int seed=20261205u);
  void setSeed(unsigned int seed);

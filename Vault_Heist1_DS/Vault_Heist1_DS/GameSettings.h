@@ -1,14 +1,14 @@
 #pragma once
-struct GameSettings
-{
+struct GameSettings{
  bool animationsEnabled = true;
  bool hintsEnabled = true;
  int animationSpeed = 1;
  int backgroundDim = 145;
 };
-class SettingsManager
-{
+
+
+class SettingsManager{
 public:
- bool load(GameSettings& settings) const;
- bool save(const GameSettings& settings) const;
+	bool load(GameSettings& settings) const;
+	bool save(const GameSettings& settings) const;
 };

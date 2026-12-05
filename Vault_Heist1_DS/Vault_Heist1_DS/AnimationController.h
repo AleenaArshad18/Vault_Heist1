@@ -1,11 +1,8 @@
-
 #pragma once
-
 #include <string>
 using namespace std;
 
-class AnimationController
-{
+class AnimationController{
 private:
     static const int MAX_EVENTS = 100;
 
