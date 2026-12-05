@@ -1,0 +1,16 @@
+{
+  "act": 4,
+  "level": 2,
+  "seed": 20261221,
+  "title": "Act 4 Level 2 - Repair the Security Locks",
+  "description": "Restore the Max Heap property using heapify.",
+  "initialValues": [
+    50,
+    30,
+    40,
+    60,
+    20,
+    10
+  ],
+  "secondaryValues": []
+}
