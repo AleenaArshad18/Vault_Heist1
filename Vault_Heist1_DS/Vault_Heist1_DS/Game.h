@@ -228,6 +228,8 @@ private:
     GameSettings settings;
     SettingsManager settingsManager;
     LevelRepository levelRepository;
+    LevelDefinition currentLevelDefinition;
+    bool currentLevelDefinitionLoaded = false;
     SeededRandom randomGenerator;
     unsigned int campaignRandomSeed = 20261205u;
     int endlessValues[256] = {};
