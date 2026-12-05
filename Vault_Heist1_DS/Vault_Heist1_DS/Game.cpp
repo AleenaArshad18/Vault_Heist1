@@ -896,9 +896,13 @@ void Game::handleMouseClick(Vector2i mousePosition)
             stopEndlessMode();
             currentScreen = MAIN_MENU;
         }
-        else if (isMouseOver(mousePosition, { 370.f, 582.f }, { 155.f, 45.f }))
+        else if (isMouseOver(mousePosition, { 285.f, 585.f }, { 190.f, 45.f }))
         {
-            submitEndlessAnswer();
+            submitEndlessAnswer(true);
+        }
+        else if (isMouseOver(mousePosition, { 495.f, 585.f }, { 205.f, 45.f }))
+        {
+            submitEndlessAnswer(false);
         }
     }
     else if (currentScreen == CAMPAIGN_MAP)
@@ -5831,70 +5835,50 @@ void Game::saveCampaign()
 
 void Game::createEndlessChallenge()
 {
-    if (endlessValueCount == 0)
-        endlessPendingInsert = true;
-    else
-        endlessPendingInsert = randomGenerator.nextInt(0, 99) < 55;
+    // Give the player a random number. They must decide what operation
+    // keeps the AVL set correct: insert a missing value or delete an
+    // existing value.
+    endlessPendingValue = randomGenerator.nextInt(10, 99);
 
-    if (endlessPendingInsert)
+    bool valueAlreadyExists = false;
+    for (int i = 0; i < endlessValueCount; ++i)
     {
-        int value = randomGenerator.nextInt(10, 99);
-        bool duplicate = true;
-        for (int attempt = 0; attempt < 200 && duplicate; ++attempt)
+        if (endlessValues[i] == endlessPendingValue)
         {
-            duplicate = false;
-            for (int i = 0; i < endlessValueCount; ++i)
-            {
-                if (endlessValues[i] == value)
-                {
-                    duplicate = true;
-                    value = randomGenerator.nextInt(10, 99);
-                    break;
-                }
-            }
+            valueAlreadyExists = true;
+            break;
         }
-        endlessPendingValue = value;
-        endlessMessage = "TASK: INSERT " + to_string(endlessPendingValue) +
-            ". Type the exact value and press APPLY.";
     }
-    else
-    {
-        int index = randomGenerator.nextInt(0, endlessValueCount - 1);
-        endlessPendingValue = endlessValues[index];
-        endlessMessage = "TASK: DELETE " + to_string(endlessPendingValue) +
-            ". Type the exact value and press APPLY.";
-    }
+
+    // Existing value -> DELETE. Missing value -> INSERT.
+    endlessPendingInsert = !valueAlreadyExists;
 
     endlessInput.clear();
+    endlessMessage = "Decide what to do with the number below.";
     endlessChallengeActive = true;
     endlessOperationTimer = 0.f;
 }
 
-void Game::submitEndlessAnswer()
+void Game::submitEndlessAnswer(bool chooseInsert)
 {
     if (!endlessActive || !endlessChallengeActive)
         return;
 
-    if (endlessInput.empty())
-    {
-        endlessMessage = "Enter the requested value first.";
-        return;
-    }
-
-    int enteredValue = -1;
-    try { enteredValue = stoi(endlessInput); }
-    catch (...) { enteredValue = -1; }
-
-    if (enteredValue != endlessPendingValue)
+    // The player must choose the correct operation for this number.
+    if (chooseInsert != endlessPendingInsert)
     {
         endlessAlarm++;
-        endlessMessage = "Incorrect value. Alarm " + to_string(endlessAlarm) + " / 5.";
-        endlessInput.clear();
+        endlessMessage = "Wrong choice! " +
+            string(endlessPendingInsert ? "This number is missing: INSERT it." :
+                "This number already exists: DELETE it.") +
+            " Alarm " + to_string(endlessAlarm) + " / 5.";
+
         if (endlessAlarm >= 5)
         {
             stopEndlessMode();
             return;
         }
+
         createEndlessChallenge();
         return;
     }
@@ -6088,23 +6072,10 @@ void Game::drawEndlessMode()
     drawPanel({ 20.f, 545.f },
         { static_cast<float>(window.getSize().x) - 40.f, 135.f });
     drawText(endlessMessage, { 35.f, 555.f }, 15);
-    drawText("TASK VALUE:", { 35.f, 590.f }, 15);
+    drawText("RANDOM NUMBER: " + to_string(endlessPendingValue),
+        { 35.f, 590.f }, 20);
 
-    RectangleShape inputBox({ 180.f, 38.f });
-    inputBox.setPosition({ 165.f, 585.f });
-    inputBox.setFillColor(Color(245, 245, 245));
-    inputBox.setOutlineColor(Color(80, 150, 210));
-    inputBox.setOutlineThickness(2.f);
-    window.draw(inputBox);
-
-    if (uiFontLoaded)
-    {
-        Text inputText(uiFont, endlessInput, 19);
-        inputText.setFillColor(Color::Black);
-        inputText.setPosition({ 175.f, 588.f });
-        window.draw(inputText);
-    }
-
-    drawButton("APPLY TASK", { 370.f, 582.f }, { 155.f, 45.f });
+    drawButton("INSERT INTO AVL", { 285.f, 585.f }, { 190.f, 45.f });
+    drawButton("REMOVE FROM AVL", { 495.f, 585.f }, { 205.f, 45.f });
     drawButton("END RUN / MENU", { 30.f, 630.f }, { 190.f, 42.f });
 }
