@@ -2,8 +2,8 @@
   "act": 1,
   "level": 1,
   "seed": 20261205,
-  "title": "Act 1 Level 1 - Binary Tree",
-  "description": "Campaign configuration for Binary Tree challenge 1.",
+  "title": "Act 1 Level 1 - Choose Preorder",
+  "description": "Choose the correct preorder traversal: Root, Left, Right.",
   "initialValues": [
     1,
     2,
