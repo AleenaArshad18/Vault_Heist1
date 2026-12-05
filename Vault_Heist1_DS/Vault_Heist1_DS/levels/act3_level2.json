@@ -2,8 +2,8 @@
   "act": 3,
   "level": 2,
   "seed": 20261216,
-  "title": "Act 3 Level 2 - AVL Tree",
-  "description": "Campaign configuration for AVL Tree challenge 2.",
+  "title": "Act 3 Level 2 - Single Rotations",
+  "description": "Identify and perform the correct single AVL rotation.",
   "initialValues": [
     30,
     20,
