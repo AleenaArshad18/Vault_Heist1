@@ -9,6 +9,9 @@
 #include "BST.h"
 #include "MaxHeap.h"
 #include "AnimationController.h"
+#include "CampaignSave.h"
+#include "GameSettings.h"
+#include "SeededRandom.h"
 
 using namespace sf;
 using namespace std;
@@ -26,7 +29,7 @@ private:
     static const int GAMEPLAY = 4;
     static const int SANDBOX = 5;
     static const int LEADERBOARD = 6;
-    static const int RESULT_SCREEN = 7;
+    static const int RESULT_SCREEN = 7;\n    static const int SETTINGS_SCREEN = 8;\n    static const int ENDLESS_SCREEN = 9;
 
     // ACT 1 - Binary Tree challenge state
     bool binaryLevelSuccess = false;
@@ -171,7 +174,7 @@ private:
     void drawHeapGameplay();
     void drawHeapArray();
     void drawHeapOperations();
-    void drawResultScreen();
+    void drawResultScreen();\n    void drawSettings();\n    void drawEndlessMode();\n    void startEndlessMode();\n    void stopEndlessMode();\n    void saveCampaign();
     void completeCurrentLevel();
     void handleResultClick(Vector2i mousePosition);
     void positionGameplayTree();
@@ -203,7 +206,7 @@ private:
     void highlightNode(VisualNode* node, int value);
     RenderWindow window;
     AnimationController animationController;
-    Clock animationClock;
+    Clock animationClock;\n    Clock endlessClock;\n    float endlessElapsed = 0.f;\n    float endlessOperationTimer = 0.f;\n    float endlessOperationInterval = 2.5f;\n    int endlessScore = 0;\n    int endlessBestScore = 0;\n    int endlessOperations = 0;\n    bool endlessActive = false;\n    string endlessMessage = "Survive as long as possible.";\n    GameSettings settings;\n    SettingsManager settingsManager;\n    CampaignSave campaignSave;\n    SeededRandom randomGenerator;
     LayoutEngine layoutEngine;
     Renderer renderer;
     Font uiFont;
