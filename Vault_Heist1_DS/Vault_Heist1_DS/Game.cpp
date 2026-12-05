@@ -4407,6 +4407,14 @@ void Game::handleResultClick(Vector2i mousePosition)
             selectedLevel = 1;
         }
 
+        currentLevelDefinitionLoaded =
+            levelRepository.load(selectedAct, selectedLevel, currentLevelDefinition);
+        if (currentLevelDefinitionLoaded)
+        {
+            campaignRandomSeed = currentLevelDefinition.seed;
+            randomGenerator.setSeed(campaignRandomSeed);
+        }
+
         currentScreen = LEVEL_INTRO;
     }
 
