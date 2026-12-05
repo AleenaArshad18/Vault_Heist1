@@ -199,8 +199,9 @@ Game::Game() : sandboxHeap(20), maxHeap(10)
     if (settings.animationSpeed == 0) animationController.setSpeed(0.5f);
     else if (settings.animationSpeed == 1) animationController.setSpeed(1.0f);
     else animationController.setSpeed(2.0f);
-    randomGenerator.setSeed(campaignRandomSeed);
-    campaignSave.load(levelStars, levelScores, levelCompleted, actUnlocked, levelUnlocked, playerScore, finalVaultUnlocked, selectedAct, selectedLevel, campaignRandomSeed);
+    // Campaign progression is intentionally session-only.
+    // Every launch begins with the default unlock state from Game.h.
+    campaignRandomSeed = 20261205u;
     randomGenerator.setSeed(campaignRandomSeed);
     resetSandbox();
 }
@@ -2086,7 +2087,7 @@ void Game::completeCurrentLevel()
         }
     }
 
-    saveCampaign();
+    // Unlocks, stars and campaign score remain in memory for this run.
     currentScreen = RESULT_SCREEN;
 }
 
@@ -5825,13 +5826,6 @@ void Game::resetBSTInsertion()
 }
 
 
-
-void Game::saveCampaign()
-{
-    campaignSave.save(levelStars, levelScores, levelCompleted, actUnlocked,
-        levelUnlocked, playerScore, finalVaultUnlocked, selectedAct,
-        selectedLevel, campaignRandomSeed);
-}
 
 void Game::createEndlessChallenge()
 {
