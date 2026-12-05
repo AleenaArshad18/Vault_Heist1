@@ -2,8 +2,8 @@
   "act": 3,
   "level": 1,
   "seed": 20261215,
-  "title": "Act 3 Level 1 - Max Heap",
-  "description": "Campaign configuration for Max Heap challenge 1.",
+  "title": "Act 3 Level 1 - Balance Factor Check",
+  "description": "Check AVL balance factors and verify that each node remains balanced.",
   "initialValues": [
     50,
     30,
