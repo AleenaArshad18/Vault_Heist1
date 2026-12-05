@@ -156,8 +156,8 @@ void Game::handleBinaryGameplayRelease(Vector2i mousePosition)
     binaryDraggingToken = false;
     int slot = -1;
     const Vector2f slotPositions[5] = {
-        { 501.f, 179.f }, { 391.f, 269.f }, { 611.f, 269.f },
-        { 336.f, 359.f }, { 446.f, 359.f }
+        { 471.f, 179.f }, { 376.f, 269.f }, { 566.f, 269.f },
+        { 329.f, 359.f }, { 424.f, 359.f }
     };
     for (int i = 0; i < 5; ++i)
     {
@@ -472,7 +472,7 @@ void Game::handleBinaryGameplayClick(Vector2i mousePosition)
                 binarySymmetryChecked = true;
                 binaryLevelSuccess = false;
                 registerPenalty(1, 25);
-                searchResult = "Correct: the mirrored tree is not symmetric.";
+                searchResult = "Incorrect. The mirrored tree is not symmetric; choose NO.";
             }
             else if (isMouseOver(mousePosition, { width - 130.f, 285.f }, { 90.f, 38.f }))
             {
@@ -4531,8 +4531,8 @@ void Game::drawBinaryGameplay()
             drawText(to_string(tokenValues[i]), { x + 17.f, 498.f }, 17);
         }
         const Vector2f slotPositions[5] = {
-            { 501.f, 179.f }, { 391.f, 269.f }, { 611.f, 269.f },
-            { 336.f, 359.f }, { 446.f, 359.f }
+            { 471.f, 179.f }, { 376.f, 269.f }, { 566.f, 269.f },
+            { 329.f, 359.f }, { 424.f, 359.f }
         };
         for (int i = 0; i < 5; ++i)
         {
