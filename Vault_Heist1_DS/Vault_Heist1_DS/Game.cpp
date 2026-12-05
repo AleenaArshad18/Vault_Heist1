@@ -36,6 +36,364 @@ void buildDepthTraversal(Node* node, int order, string& result)
     if (order == 2) appendTraversalValue(result, node->data);
 }
 
+// ACT 1 helpers: collect traversal sequences from the actual tree.
+void Game::collectBinaryPreorder(Node* node, int output[], int& count)
+{
+    if (!node || count >= 32) return;
+    output[count++] = node->data;
+    collectBinaryPreorder(node->left, output, count);
+    collectBinaryPreorder(node->right, output, count);
+}
+
+void Game::collectBinaryPostorder(Node* node, int output[], int& count)
+{
+    if (!node || count >= 32) return;
+    collectBinaryPostorder(node->left, output, count);
+    collectBinaryPostorder(node->right, output, count);
+    output[count++] = node->data;
+}
+
+Node* Game::findBinaryDataNode(Node* node, int value)
+{
+    if (!node) return nullptr;
+    if (node->data == value) return node;
+    Node* found = findBinaryDataNode(node->left, value);
+    if (found) return found;
+    return findBinaryDataNode(node->right, value);
+}
+
+VisualNode* Game::findBinaryVisualNode(VisualNode* node, int value)
+{
+    if (!node) return nullptr;
+    if (node->value == value) return node;
+    VisualNode* found = findBinaryVisualNode(node->left, value);
+    if (found) return found;
+    return findBinaryVisualNode(node->right, value);
+}
+
+int Game::getBinaryNodeHeight(Node* node)
+{
+    if (!node) return 0;
+    int left = getBinaryNodeHeight(node->left);
+    int right = getBinaryNodeHeight(node->right);
+    return 1 + (left > right ? left : right);
+}
+
+void Game::initializeBinaryInteraction()
+{
+    for (int i = 0; i < 4; ++i)
+    {
+        binaryTraversalProgress[i] = 0;
+        binaryTraversalCounts[i] = 0;
+        binaryTraversalDone[i] = false;
+        for (int j = 0; j < 32; ++j) binaryTraversalExpected[i][j] = 0;
+    }
+
+    binaryTree.preorderRecursive(binaryTraversalExpected[0], binaryTraversalCounts[0]);
+    binaryTree.inorderRecursive(binaryTraversalExpected[1], binaryTraversalCounts[1]);
+    binaryTree.postorderRecursive(binaryTraversalExpected[2], binaryTraversalCounts[2]);
+    binaryTree.levelOrderIterative(binaryTraversalExpected[3], binaryTraversalCounts[3], 32);
+
+    binaryTraversalMode = 0;
+    binaryDraggingToken = false;
+    binaryDraggedToken = -1;
+    binaryPlacedCount = 0;
+    binaryReconstructionDone = false;
+    for (int i = 0; i < 5; ++i)
+    {
+        binaryPlacedValues[i] = 0;
+        binarySlotFilled[i] = false;
+    }
+
+    binaryRoomCount = 0;
+    binarySelectedRoom = -1;
+    for (int i = 0; i < 32; ++i)
+    {
+        binaryRoomValues[i] = 0;
+        binaryRoomHeightExpected[i] = 0;
+        binaryRoomHeightEntered[i] = 0;
+        binaryRoomHeightDone[i] = false;
+        binaryMirrorOrder[i] = 0;
+        binaryMirrorNodeDone[i] = false;
+    }
+    collectBinaryPreorder(binaryTree.getRoot(), binaryRoomValues, binaryRoomCount);
+    for (int i = 0; i < binaryRoomCount; ++i)
+    {
+        Node* room = findBinaryDataNode(binaryTree.getRoot(), binaryRoomValues[i]);
+        binaryRoomHeightExpected[i] = getBinaryNodeHeight(room);
+    }
+
+    binaryLcaFirstRoom = -1;
+    binaryLcaSecondRoom = -1;
+    binaryLcaTarget = -1;
+    binaryLcaStage = 0;
+    binaryExpectedPathCount = 0;
+    binaryPathProgress = 0;
+
+    binaryMirrorOrderCount = 0;
+    collectBinaryPostorder(binaryTree.getRoot(), binaryMirrorOrder, binaryMirrorOrderCount);
+    binaryMirrorProgress = 0;
+    binaryMirrorAutoUsed = false;
+}
+
+void Game::mirrorBinaryNode(int value)
+{
+    if (binaryTree.mirrorNode(value))
+    {
+        rebuildBinaryVisualTree();
+        VisualNode* mirrored = findBinaryVisualNode(binaryVisualRoot, value);
+        if (mirrored) mirrored->highlighted = true;
+    }
+}
+
+void Game::handleBinaryGameplayRelease(Vector2i mousePosition)
+{
+    if (selectedAct != 1 || selectedLevel != 2 || !binaryDraggingToken)
+        return;
+
+    binaryDraggingToken = false;
+    int slot = -1;
+    for (int i = 0; i < 5; ++i)
+    {
+        float slotX = 290.f + static_cast<float>(i) * 82.f;
+        if (isMouseOver(mousePosition, { slotX, 390.f }, { 70.f, 42.f }))
+        {
+            slot = i;
+            break;
+        }
+    }
+
+    if (slot >= 0 && !binarySlotFilled[slot])
+    {
+        binaryPlacedValues[slot] = binaryDraggedToken;
+        binarySlotFilled[slot] = true;
+        binaryPlacedCount++;
+        searchResult = "Room token placed. Fill all five slots.";
+    }
+    else
+    {
+        searchResult = "Drop the room token into an empty slot.";
+    }
+    binaryDraggedToken = -1;
+
+    if (binaryPlacedCount == 5)
+    {
+        int inorder[] = { 4, 2, 5, 1, 3 };
+        int seen[5] = {};
+        bool valid = true;
+        for (int i = 0; i < 5; ++i)
+        {
+            bool found = false;
+            for (int j = 0; j < 5; ++j)
+            {
+                if (binaryPlacedValues[i] == inorder[j] && !seen[j])
+                {
+                    seen[j] = 1;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) valid = false;
+        }
+
+        if (valid)
+        {
+            binaryTree.buildFromPreorderInorder(binaryPlacedValues, inorder, 5);
+            rebuildBinaryVisualTree();
+            binaryReconstructionDone = true;
+            binaryLevelSuccess = true;
+            searchResult = "Tree reconstructed from the dragged preorder tokens and given inorder.";
+        }
+        else
+        {
+            registerPenalty(1, 25);
+            searchResult = "A room is missing or duplicated. Remove/reset the tokens and try again.";
+            binaryPlacedCount = 0;
+            for (int i = 0; i < 5; ++i) binarySlotFilled[i] = false;
+        }
+    }
+}
+
+void Game::handleBinaryGameplayClick(Vector2i mousePosition)
+{
+    float width = static_cast<float>(window.getSize().x);
+    if (selectedLevel == 1)
+    {
+        const float modeY[4] = { 165.f, 205.f, 245.f, 285.f };
+        for (int mode = 0; mode < 4; ++mode)
+        {
+            if (isMouseOver(mousePosition, { width - 230.f, modeY[mode] }, { 190.f, 32.f }))
+            {
+                binaryTraversalMode = mode;
+                searchResult = "Select the next room in " + string(mode == 0 ? "PREORDER" : mode == 1 ? "INORDER" : mode == 2 ? "POSTORDER" : "LEVEL-ORDER") + ".";
+                return;
+            }
+        }
+
+        VisualNode* selected = findClickedNode(binaryVisualRoot, mousePosition);
+        if (selected)
+        {
+            int mode = binaryTraversalMode;
+            int progress = binaryTraversalProgress[mode];
+            if (progress < binaryTraversalCounts[mode] &&
+                selected->value == binaryTraversalExpected[mode][progress])
+            {
+                selected->highlighted = true;
+                binaryTraversalProgress[mode]++;
+                if (binaryTraversalProgress[mode] == binaryTraversalCounts[mode])
+                {
+                    binaryTraversalDone[mode] = true;
+                    searchResult = "Correct! " + string(mode == 0 ? "Preorder" : mode == 1 ? "Inorder" : mode == 2 ? "Postorder" : "Level-order") + " completed.";
+                }
+                else searchResult = "Correct room. Select the next room.";
+            }
+            else
+            {
+                clearHighlights(binaryVisualRoot);
+                binaryTraversalProgress[mode] = 0;
+                registerPenalty(1, 25);
+                searchResult = "Wrong room for this traversal step. Start this traversal again.";
+            }
+        }
+        binaryLevelSuccess = true;
+        for (int i = 0; i < 4; ++i) if (!binaryTraversalDone[i]) binaryLevelSuccess = false;
+        return;
+    }
+
+    if (selectedLevel == 2)
+    {
+        // Drag begins on one of the five room tokens.
+        for (int i = 0; i < 5; ++i)
+        {
+            float tokenX = 290.f + static_cast<float>(i) * 82.f;
+            if (isMouseOver(mousePosition, { tokenX, 300.f }, { 70.f, 42.f }) && !binaryDraggingToken)
+            {
+                int values[] = { 1, 2, 4, 5, 3 };
+                if (!binarySlotFilled[i])
+                {
+                    binaryDraggingToken = true;
+                    binaryDraggedToken = values[i];
+                    binaryDragPosition = { static_cast<float>(mousePosition.x), static_cast<float>(mousePosition.y) };
+                }
+                return;
+            }
+        }
+        if (isMouseOver(mousePosition, { width - 230.f, 460.f }, { 190.f, 35.f }))
+        {
+            binaryPlacedCount = 0;
+            binaryReconstructionDone = false;
+            binaryLevelSuccess = false;
+            for (int i = 0; i < 5; ++i) binarySlotFilled[i] = false;
+            searchResult = "Room slots cleared. Drag the tokens again.";
+            return;
+        }
+        return;
+    }
+
+    VisualNode* selected = findClickedNode(binaryVisualRoot, mousePosition);
+    if (selected && selectedLevel == 3)
+    {
+        binarySelectedRoom = selected->value;
+        binaryInputField = 1;
+        binaryHeightInput.clear();
+        searchResult = "Enter the height of room " + to_string(binarySelectedRoom) + " (counting this room).";
+        return;
+    }
+
+    if (selected && selectedLevel == 4)
+    {
+        if (binaryLcaStage == 0)
+        {
+            binaryLcaFirstRoom = selected->value;
+            binaryLcaStage = 1;
+            searchResult = "First room selected. Select the second room.";
+        }
+        else if (binaryLcaStage == 1)
+        {
+            if (selected->value == binaryLcaFirstRoom)
+            {
+                searchResult = "Choose two different rooms.";
+                return;
+            }
+            binaryLcaSecondRoom = selected->value;
+            binaryLcaTarget = binaryTree.LCA(binaryLcaFirstRoom, binaryLcaSecondRoom);
+            binaryLcaStage = 2;
+            searchResult = "Now select the LCA of " + to_string(binaryLcaFirstRoom) + " and " + to_string(binaryLcaSecondRoom) + ".";
+        }
+        else if (binaryLcaStage == 2)
+        {
+            if (selected->value == binaryLcaTarget)
+            {
+                binaryLcaShown = true;
+                highlightNode(binaryVisualRoot, binaryLcaTarget);
+                binaryLcaStage = 3;
+                int firstPath[32] = {}, secondPath[32] = {}, aCount = 0, bCount = 0;
+                binaryTree.pathTo(binaryLcaFirstRoom, firstPath, aCount);
+                binaryTree.pathTo(binaryLcaSecondRoom, secondPath, bCount);
+                binaryExpectedPathCount = 0;
+                for (int i = 0; i < aCount; ++i) binaryExpectedPath[binaryExpectedPathCount++] = firstPath[i];
+                int common = binaryExpectedPathCount - 1;
+                while (common >= 0 && common < aCount && common < bCount && firstPath[common] == secondPath[common]) common--;
+                for (int i = common + 1; i < bCount; ++i) binaryExpectedPath[binaryExpectedPathCount++] = secondPath[bCount - 1 - (i - (common + 1))];
+                binaryPathProgress = 0;
+                searchResult = "Correct LCA. Trace the path by selecting nodes in order.";
+            }
+            else
+            {
+                registerPenalty(1, 25);
+                searchResult = "That room is not the lowest common ancestor.";
+            }
+        }
+        else if (binaryLcaStage == 3)
+        {
+            if (binaryPathProgress < binaryExpectedPathCount &&
+                selected->value == binaryExpectedPath[binaryPathProgress])
+            {
+                selected->highlighted = true;
+                binaryPathProgress++;
+                if (binaryPathProgress == binaryExpectedPathCount)
+                {
+                    binaryPathShown = true;
+                    binaryLevelSuccess = true;
+                    searchResult = "Path traced correctly. LCA mission complete.";
+                }
+                else searchResult = "Path step correct. Continue along the path.";
+            }
+            else
+            {
+                registerPenalty(1, 25);
+                searchResult = "Wrong path node. Follow the unique route between the selected rooms.";
+            }
+        }
+        return;
+    }
+
+    if (selected && selectedLevel == 5 && !binaryMirrorDone)
+    {
+        if (binaryMirrorProgress < binaryMirrorOrderCount &&
+            selected->value == binaryMirrorOrder[binaryMirrorProgress])
+        {
+            mirrorBinaryNode(selected->value);
+            binaryMirrorNodeDone[binaryMirrorProgress] = true;
+            binaryMirrorProgress++;
+            if (binaryMirrorProgress == binaryMirrorOrderCount)
+            {
+                binaryMirrorDone = true;
+                binaryMirrored = true;
+                binarySymmetryChecked = true;
+                binaryLevelSuccess = !binaryTree.isSymmetric();
+                searchResult = binaryLevelSuccess ? "All rooms mirrored bottom-up. The resulting tree is not symmetric." : "Mirroring complete. Check symmetry.";
+            }
+            else searchResult = "Correct bottom-up mirror step.";
+        }
+        else
+        {
+            registerPenalty(1, 25);
+            searchResult = "Mirror the deepest rooms first (postorder), then move upward.";
+        }
+    }
+}
+
 string getBinaryTraversal(Node* root, int order)
 {
     if (root == nullptr) return "Tree is empty.";
