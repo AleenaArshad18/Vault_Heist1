@@ -29,7 +29,9 @@ private:
     static const int GAMEPLAY = 4;
     static const int SANDBOX = 5;
     static const int LEADERBOARD = 6;
-    static const int RESULT_SCREEN = 7;\n    static const int SETTINGS_SCREEN = 8;\n    static const int ENDLESS_SCREEN = 9;
+    static const int RESULT_SCREEN = 7;
+    static const int SETTINGS_SCREEN = 8;
+    static const int ENDLESS_SCREEN = 9;
 
     // ACT 1 - Binary Tree challenge state
     bool binaryLevelSuccess = false;
@@ -174,7 +176,12 @@ private:
     void drawHeapGameplay();
     void drawHeapArray();
     void drawHeapOperations();
-    void drawResultScreen();\n    void drawSettings();\n    void drawEndlessMode();\n    void startEndlessMode();\n    void stopEndlessMode();\n    void saveCampaign();
+    void drawResultScreen();
+    void drawSettings();
+    void drawEndlessMode();
+    void startEndlessMode();
+    void stopEndlessMode();
+    void saveCampaign();
     void completeCurrentLevel();
     void handleResultClick(Vector2i mousePosition);
     void positionGameplayTree();
@@ -206,7 +213,23 @@ private:
     void highlightNode(VisualNode* node, int value);
     RenderWindow window;
     AnimationController animationController;
-    Clock animationClock;\n    Clock endlessClock;\n    float endlessElapsed = 0.f;\n    float endlessOperationTimer = 0.f;\n    float endlessOperationInterval = 2.5f;\n    int endlessScore = 0;\n    int endlessBestScore = 0;\n    int endlessOperations = 0;\n    bool endlessActive = false;\n    string endlessMessage = "Survive as long as possible.";\n    GameSettings settings;\n    SettingsManager settingsManager;\n    CampaignSave campaignSave;\n    SeededRandom randomGenerator;\n    unsigned int campaignRandomSeed = 20261205u;\n    int endlessValues[256] = {};\n    int endlessValueCount = 0;
+    Clock animationClock;
+    Clock endlessClock;
+    float endlessElapsed = 0.f;
+    float endlessOperationTimer = 0.f;
+    float endlessOperationInterval = 2.5f;
+    int endlessScore = 0;
+    int endlessBestScore = 0;
+    int endlessOperations = 0;
+    bool endlessActive = false;
+    string endlessMessage = "Survive as long as possible.";
+    GameSettings settings;
+    SettingsManager settingsManager;
+    CampaignSave campaignSave;
+    SeededRandom randomGenerator;
+    unsigned int campaignRandomSeed = 20261205u;
+    int endlessValues[256] = {};
+    int endlessValueCount = 0;
     LayoutEngine layoutEngine;
     Renderer renderer;
     Font uiFont;
