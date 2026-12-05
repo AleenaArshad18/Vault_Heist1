@@ -250,6 +250,7 @@ private:
     void stopEndlessMode();
     void createEndlessChallenge();
     void submitEndlessAnswer(bool chooseInsert);
+    void submitEndlessChoice(int choice);
     void rebuildEndlessVisualTree();
     void loadEndlessBestScore();
 
@@ -318,6 +319,18 @@ private:
 
     int endlessAlarm = 0;
     int endlessPendingValue = -1;
+
+    // 0 insert/delete, 1 rotation, 2 balance, 3 successor, 4 insertion path.
+    int endlessChallengeType = 0;
+    int endlessRotationValues[3] = {};
+    int endlessCorrectRotation = 0;
+    bool endlessExpectedBalanced = true;
+    string endlessBalanceDescription = "";
+    int endlessSuccessorTarget = -1;
+    int endlessCorrectSuccessor = -1;
+    int endlessChoices[4] = {};
+    int endlessInsertDirection = 0;
+    string endlessInsertPath = "";
 
     static const int ENDLESS_MAX_VALUES = 250;
     int endlessValues[ENDLESS_MAX_VALUES] = {};
