@@ -1,0 +1,16 @@
+{
+  "act": 4,
+  "level": 3,
+  "seed": 20261222,
+  "title": "Act 4 Level 3 - Extract Greatest Treasure",
+  "description": "Repeatedly extract the maximum and restore the heap.",
+  "initialValues": [
+    90,
+    70,
+    80,
+    20,
+    50,
+    60
+  ],
+  "secondaryValues": []
+}
