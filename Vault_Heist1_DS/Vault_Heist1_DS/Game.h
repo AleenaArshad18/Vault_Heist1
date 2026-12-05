@@ -41,6 +41,46 @@ private:
     bool binaryPathShown = false;
     bool binaryMirrorDone = false;
 
+    // ACT 1 interactive traversal state (all four traversal orders).
+    int binaryTraversalMode = 0;
+    int binaryTraversalProgress[4] = {};
+    int binaryTraversalExpected[4][32] = {};
+    int binaryTraversalCounts[4] = {};
+    bool binaryTraversalDone[4] = {};
+
+    // ACT 1 reconstruction drag-and-drop state.
+    bool binaryDraggingToken = false;
+    int binaryDraggedToken = -1;
+    Vector2f binaryDragPosition;
+    int binaryPlacedValues[5] = {};
+    bool binarySlotFilled[5] = {};
+    int binaryPlacedCount = 0;
+    bool binaryReconstructionDone = false;
+
+    // ACT 1 per-room height task.
+    int binaryRoomValues[32] = {};
+    int binaryRoomHeightExpected[32] = {};
+    int binaryRoomHeightEntered[32] = {};
+    bool binaryRoomHeightDone[32] = {};
+    int binaryRoomCount = 0;
+    int binarySelectedRoom = -1;
+
+    // ACT 1 LCA and path interaction.
+    int binaryLcaFirstRoom = -1;
+    int binaryLcaSecondRoom = -1;
+    int binaryLcaTarget = -1;
+    int binaryLcaStage = 0;
+    int binaryExpectedPath[32] = {};
+    int binaryExpectedPathCount = 0;
+    int binaryPathProgress = 0;
+
+    // ACT 1 bottom-up mirror interaction.
+    int binaryMirrorOrder[32] = {};
+    int binaryMirrorOrderCount = 0;
+    int binaryMirrorProgress = 0;
+    bool binaryMirrorAutoUsed = false;
+    bool binaryMirrorNodeDone[32] = {};
+
     // ACT 3 - AVL level completion and challenge progress
     bool avlLevelSuccess = false;
     bool avlBalanceFactorChecked = false;
