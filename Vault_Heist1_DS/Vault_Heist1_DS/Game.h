@@ -208,6 +208,15 @@ private:
     void drawGameplay();
     void drawPlaceholder(const std::string& title, const std::string& message);
     void drawBinaryGameplay();
+    void handleBinaryGameplayClick(Vector2i mousePosition);
+    void handleBinaryGameplayRelease(Vector2i mousePosition);
+    void initializeBinaryInteraction();
+    void collectBinaryPostorder(Node* node, int output[], int& count);
+    void collectBinaryPreorder(Node* node, int output[], int& count);
+    Node* findBinaryDataNode(Node* node, int value);
+    int getBinaryNodeHeight(Node* node);
+    VisualNode* findBinaryVisualNode(VisualNode* node, int value);
+    void mirrorBinaryNode(int value);
     void drawAVLGameplay();
     void drawButton(const std::string& text, Vector2f position, Vector2f size, bool enabled = true);
     void drawCenteredText(const std::string& text, float y, unsigned int fontSize);
