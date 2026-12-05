@@ -206,7 +206,7 @@ private:
     void highlightNode(VisualNode* node, int value);
     RenderWindow window;
     AnimationController animationController;
-    Clock animationClock;\n    Clock endlessClock;\n    float endlessElapsed = 0.f;\n    float endlessOperationTimer = 0.f;\n    float endlessOperationInterval = 2.5f;\n    int endlessScore = 0;\n    int endlessBestScore = 0;\n    int endlessOperations = 0;\n    bool endlessActive = false;\n    string endlessMessage = "Survive as long as possible.";\n    GameSettings settings;\n    SettingsManager settingsManager;\n    CampaignSave campaignSave;\n    SeededRandom randomGenerator;
+    Clock animationClock;\n    Clock endlessClock;\n    float endlessElapsed = 0.f;\n    float endlessOperationTimer = 0.f;\n    float endlessOperationInterval = 2.5f;\n    int endlessScore = 0;\n    int endlessBestScore = 0;\n    int endlessOperations = 0;\n    bool endlessActive = false;\n    string endlessMessage = "Survive as long as possible.";\n    GameSettings settings;\n    SettingsManager settingsManager;\n    CampaignSave campaignSave;\n    SeededRandom randomGenerator;\n    unsigned int campaignRandomSeed = 20261205u;\n    int endlessValues[256] = {};\n    int endlessValueCount = 0;
     LayoutEngine layoutEngine;
     Renderer renderer;
     Font uiFont;
