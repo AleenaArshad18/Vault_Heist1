@@ -177,6 +177,7 @@ private:
     void drawHeapArray();
     void drawHeapOperations();
     void drawResultScreen();
+    string getCurrentLevelHint() const;
     void drawSettings();
     void drawEndlessMode();
     void startEndlessMode();
