@@ -733,7 +733,7 @@ void Game::render()
         backgroundLoadAttempted = true;
         backgroundLoaded = backgroundTexture.loadFromFile("assets/images/background2-d1.jpeg");
         if (!backgroundLoaded)
-            backgroundLoaded = backgroundTexture.loadFromFile("assets/images/game_background.jpeg.jpeg");
+            backgroundLoaded = backgroundTexture.loadFromFile("assets/images/game_background.jpeg");
     }
 
     window.clear(Color(18, 22, 35));
