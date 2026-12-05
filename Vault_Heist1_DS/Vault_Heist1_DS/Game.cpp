@@ -174,6 +174,23 @@ int countVisualNodes(VisualNode* node)
         countVisualNodes(node->right);
 }
 
+void assignEndlessTreePositions(
+    VisualNode* node, int& inorderIndex, float firstX,
+    float horizontalGap, float topY, float levelGap, int depth)
+{
+    if (!node) return;
+
+    assignEndlessTreePositions(node->left, inorderIndex, firstX,
+        horizontalGap, topY, levelGap, depth + 1);
+
+    node->position = { firstX + inorderIndex * horizontalGap,
+        topY + depth * levelGap };
+    ++inorderIndex;
+
+    assignEndlessTreePositions(node->right, inorderIndex, firstX,
+        horizontalGap, topY, levelGap, depth + 1);
+}
+
 int heapSiftDownCount(int values[], int size, int root)
 {
     int swaps = 0;
@@ -5984,7 +6001,7 @@ void Game::createEndlessChallenge()
     bool found = false;
     for (int attempt = 0; attempt < 2000 && !found; ++attempt)
     {
-        int candidate = endlessRandom.nextInt(10, 9999);
+        int candidate = endlessRandom.nextInt(1, 99);
         if (!endlessContains(endlessTree.getRoot(), candidate))
         {
             endlessPendingValue = candidate;
@@ -5994,7 +6011,7 @@ void Game::createEndlessChallenge()
 
     if (!found)
     {
-        for (int candidate = 10; candidate <= 9999 && !found; ++candidate)
+        for (int candidate = 1; candidate <= 99 && !found; ++candidate)
         {
             if (!endlessContains(endlessTree.getRoot(), candidate))
             {
@@ -6312,25 +6329,23 @@ void Game::drawEndlessMode()
 
 void Game::rebuildEndlessVisualTree()
 {
-    // Delete the previous visual tree to avoid memory leaks.
     deleteVisualTree(endlessVisualRoot);
+    endlessVisualRoot = convertAVLToVisualTree(endlessTree.getRoot());
 
-    // Convert the actual Endless Mode AVL tree
-    // into a tree that the renderer can display.
-    endlessVisualRoot =
-        convertAVLToVisualTree(endlessTree.getRoot());
+    if (!endlessVisualRoot) return;
 
-    // Get the window width.
     float width = static_cast<float>(window.getSize().x);
+    int totalNodes = countVisualNodes(endlessVisualRoot);
 
-    // Calculate the positions of all visual nodes.
-    layoutEngine.calculatePositions(
-        endlessVisualRoot,
-        width * 0.5f,
-        250.f,
-        26.f
-    );
+    // In-order positions keep neighbouring values separated horizontally.
+    float horizontalGap = (width - 100.f) / static_cast<float>(totalNodes);
+    if (horizontalGap > 110.f) horizontalGap = 110.f;
+    if (horizontalGap < 62.f) horizontalGap = 62.f;
 
-    // Shift the complete tree to the left.
-    shiftTree(endlessVisualRoot, width * 0.25f);
+    float treeWidth = (totalNodes - 1) * horizontalGap;
+    float firstX = (width - treeWidth) * 0.5f;
+    int inorderIndex = 0;
+
+    assignEndlessTreePositions(endlessVisualRoot, inorderIndex,
+        firstX, horizontalGap, 245.f, 68.f, 0);
 }
