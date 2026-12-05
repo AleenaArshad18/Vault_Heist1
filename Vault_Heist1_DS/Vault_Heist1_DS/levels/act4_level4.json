@@ -1,0 +1,18 @@
+{
+  "act": 4,
+  "level": 4,
+  "seed": 20261223,
+  "title": "Act 4 Level 4 - Race Against Guards",
+  "description": "Perform heap operations within the allowed limits.",
+  "initialValues": [
+    100,
+    60,
+    90,
+    20,
+    50,
+    70,
+    80,
+    10
+  ],
+  "secondaryValues": []
+}
