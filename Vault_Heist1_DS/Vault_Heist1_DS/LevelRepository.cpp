@@ -2,7 +2,88 @@
 #include <fstream>
 #include <sstream>
 #include <cstdlib>
-static std::string stringField(const std::string& j,const std::string& k){std::string t="\""+k+"\"";std::size_t p=j.find(t);if(p==std::string::npos)return "";std::size_t c=j.find(':',p+t.size());std::size_t a=j.find('"',c+1);if(c==std::string::npos||a==std::string::npos)return "";std::size_t b=j.find('"',a+1);return b==std::string::npos?"":j.substr(a+1,b-a-1);}
-static int intField(const std::string& j,const std::string& k,int fallback){std::string t="\""+k+"\"";std::size_t p=j.find(t);if(p==std::string::npos)return fallback;std::size_t c=j.find(':',p+t.size());if(c==std::string::npos)return fallback;const char* s=j.c_str()+c+1;char* e=nullptr;long v=std::strtol(s,&e,10);return e==s?fallback:static_cast<int>(v);}
-static int arrayField(const std::string& j,const std::string& k,int out[],int cap){std::string t="\""+k+"\"";std::size_t p=j.find(t);if(p==std::string::npos)return 0;std::size_t a=j.find('[',p+t.size());std::size_t b=j.find(']',a);if(a==std::string::npos||b==std::string::npos)return 0;std::stringstream ss(j.substr(a+1,b-a-1));std::string item;int n=0;while(std::getline(ss,item,',')&&n<cap){char* e=nullptr;long v=std::strtol(item.c_str(),&e,10);if(e!=item.c_str())out[n++]=static_cast<int>(v);}return n;}
-bool LevelRepository::load(int act,int level,LevelDefinition& d) const{if(act<1||act>4||level<1||level>5)return false;std::string path="levels/act"+std::to_string(act)+"_level"+std::to_string(level)+".json";std::ifstream in(path);if(!in)return false;std::stringstream b;b<<in.rdbuf();std::string j=b.str();d=LevelDefinition{};d.act=intField(j,"act",act);d.level=intField(j,"level",level);d.seed=static_cast<unsigned int>(intField(j,"seed",20261205));d.title=stringField(j,"title");d.description=stringField(j,"description");d.initialCount=arrayField(j,"initialValues",d.initialValues,32);d.secondaryCount=arrayField(j,"secondaryValues",d.secondaryValues,32);return d.act==act&&d.level==level;}
+#include <cstddef>
+
+static std::string stringField(const std::string& json, const std::string& key)
+{
+    const std::string token = "\"" + key + "\"";
+    std::size_t position = json.find(token);
+    if (position == std::string::npos) return "";
+    std::size_t colon = json.find(':', position + token.length());
+    if (colon == std::string::npos) return "";
+    std::size_t first = json.find('"', colon + 1);
+    if (first == std::string::npos) return "";
+    std::size_t last = json.find('"', first + 1);
+    if (last == std::string::npos) return "";
+    return json.substr(first + 1, last - first - 1);
+}
+
+static int intField(const std::string& json, const std::string& key, int fallback)
+{
+    const std::string token = "\"" + key + "\"";
+    std::size_t position = json.find(token);
+    if (position == std::string::npos) return fallback;
+    std::size_t colon = json.find(':', position + token.length());
+    if (colon == std::string::npos) return fallback;
+    const char* start = json.c_str() + colon + 1;
+    char* end = nullptr;
+    long value = std::strtol(start, &end, 10);
+    return end == start ? fallback : static_cast<int>(value);
+}
+
+static int arrayField(const std::string& json, const std::string& key,
+    int output[], int capacity)
+{
+    const std::string token = "\"" + key + "\"";
+    std::size_t position = json.find(token);
+    if (position == std::string::npos) return 0;
+    std::size_t first = json.find('[', position + token.length());
+    if (first == std::string::npos) return 0;
+    std::size_t last = json.find(']', first + 1);
+    if (last == std::string::npos) return 0;
+
+    std::stringstream values(json.substr(first + 1, last - first - 1));
+    std::string item;
+    int count = 0;
+    while (std::getline(values, item, ','))
+    {
+        if (count >= capacity) return 0;
+        char* end = nullptr;
+        long value = std::strtol(item.c_str(), &end, 10);
+        if (end == item.c_str()) return 0;
+        while (*end == ' ' || *end == '\t' || *end == '\r' || *end == '\n') ++end;
+        if (*end != '\0') return 0;
+        output[count++] = static_cast<int>(value);
+    }
+    return count;
+}
+
+bool LevelRepository::load(int act, int level, LevelDefinition& definition) const
+{
+    if (act < 1 || act > 4 || level < 1 || level > 5) return false;
+
+    const std::string path = "levels/act" + std::to_string(act) +
+        "_level" + std::to_string(level) + ".json";
+    std::ifstream input(path);
+    if (!input) return false;
+
+    std::stringstream buffer;
+    buffer << input.rdbuf();
+    const std::string json = buffer.str();
+
+    LevelDefinition loaded;
+    loaded.act = intField(json, "act", -1);
+    loaded.level = intField(json, "level", -1);
+    loaded.seed = static_cast<unsigned int>(intField(json, "seed", 0));
+    loaded.title = stringField(json, "title");
+    loaded.description = stringField(json, "description");
+    loaded.initialCount = arrayField(json, "initialValues", loaded.initialValues, 32);
+    loaded.secondaryCount = arrayField(json, "secondaryValues", loaded.secondaryValues, 32);
+
+    if (loaded.act != act || loaded.level != level || loaded.seed == 0 ||
+        loaded.title.empty() || loaded.description.empty() || loaded.initialCount == 0)
+        return false;
+
+    definition = loaded;
+    return true;
+}
