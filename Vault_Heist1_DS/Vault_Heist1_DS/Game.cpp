@@ -1616,7 +1616,7 @@ void Game::handleMouseClick(Vector2i mousePosition)
                 }
             }
 
-Remove click hint            // LEVEL 1 - SEARCH HEIST
+            // LEVEL 1 - SEARCH HEIST
             else if (selectedLevel == 1)
             {
                 handleBSTLevel1Click(mousePosition);
