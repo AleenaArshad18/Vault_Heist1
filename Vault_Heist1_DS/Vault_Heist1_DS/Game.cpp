@@ -4437,11 +4437,52 @@ void Game::drawBinaryGameplay()
 
     drawPanel({ 20.f, 100.f }, { 230.f, 470.f });
     drawText("MISSION", { 40.f, 120.f }, 24);
-    if (selectedLevel == 1) { drawText("Choose the correct", { 40.f,180.f }, 16); drawText("PREORDER traversal.", { 40.f,210.f }, 16); drawText("Root - Left - Right", { 40.f,260.f }, 15); }
-    else if (selectedLevel == 2) { drawText("Reconstruct the", { 40.f,180.f }, 17); drawText("tree from traversals.", { 40.f,210.f }, 16); drawText("Inorder: 4 2 5 1 3", { 40.f,260.f }, 14); }
-    else if (selectedLevel == 3) { drawText("Enter the tree's", { 40.f,180.f }, 16); drawText("height and diameter.", { 40.f,210.f }, 16); drawText("Height = levels", { 40.f,260.f }, 14); drawText("Diameter = nodes", { 40.f,285.f }, 14); }
-    else if (selectedLevel == 4) { drawText("Find the LCA of", { 40.f,180.f }, 16); drawText("nodes 4 and 5, then", { 40.f,210.f }, 16); drawText("enter the path to 4.", { 40.f,240.f }, 16); }
-    else { drawText("Enter the mirrored", { 40.f,180.f }, 16); drawText("preorder traversal.", { 40.f,210.f }, 16); drawText("Then judge symmetry.", { 40.f,240.f }, 16); }
+
+    if (selectedLevel == 1)
+    {
+        drawText("Visit each room in", { 40.f, 180.f }, 15);
+        drawText("all four traversal", { 40.f, 205.f }, 15);
+        drawText("orders.", { 40.f, 230.f }, 15);
+        drawText("Select a traversal", { 40.f, 275.f }, 14);
+        drawText("then click rooms in", { 40.f, 298.f }, 14);
+        drawText("the correct order.", { 40.f, 321.f }, 14);
+        drawText("Completed: " + to_string(binaryTraversalDone[0] + binaryTraversalDone[1] + binaryTraversalDone[2] + binaryTraversalDone[3]) + " / 4", { 40.f, 355.f }, 15);
+    }
+    else if (selectedLevel == 2)
+    {
+        drawText("Rebuild the room", { 40.f, 180.f }, 15);
+        drawText("layout by dragging", { 40.f, 205.f }, 15);
+        drawText("each token into its", { 40.f, 230.f }, 15);
+        drawText("correct tree position.", { 40.f, 255.f }, 15);
+        drawText("Inorder: 4 2 5 1 3", { 40.f, 300.f }, 14);
+    }
+    else if (selectedLevel == 3)
+    {
+        drawText("Select every room.", { 40.f, 180.f }, 15);
+        drawText("Enter its subtree", { 40.f, 205.f }, 15);
+        drawText("height (levels).", { 40.f, 230.f }, 15);
+        drawText("Then enter the tree", { 40.f, 275.f }, 15);
+        drawText("diameter (nodes).", { 40.f, 300.f }, 15);
+        drawText("Rooms done: " + to_string([&]() { int n = 0; for (int i = 0; i < binaryRoomCount; ++i) if (binaryRoomHeightDone[i]) ++n; return n; }()) + " / " + to_string(binaryRoomCount), { 40.f, 345.f }, 14);
+    }
+    else if (selectedLevel == 4)
+    {
+        drawText("Select two different", { 40.f, 180.f }, 15);
+        drawText("rooms, then select", { 40.f, 205.f }, 15);
+        drawText("their lowest common", { 40.f, 230.f }, 15);
+        drawText("ancestor (LCA).", { 40.f, 255.f }, 15);
+        drawText("Finally trace the", { 40.f, 300.f }, 15);
+        drawText("path between them.", { 40.f, 325.f }, 15);
+    }
+    else
+    {
+        drawText("Mirror the tree", { 40.f, 180.f }, 15);
+        drawText("from bottom to top.", { 40.f, 205.f }, 15);
+        drawText("Click rooms in", { 40.f, 250.f }, 15);
+        drawText("postorder, or use", { 40.f, 275.f }, 15);
+        drawText("the Auto operation.", { 40.f, 300.f }, 15);
+        drawText("Then check symmetry.", { 40.f, 345.f }, 14);
+    }
 
     drawPanel({ 270.f, 100.f }, { width - 540.f, 470.f });
     drawText("TREE VISUALIZATION", { 290.f, 115.f }, 20);
@@ -4450,62 +4491,106 @@ void Game::drawBinaryGameplay()
     drawPanel({ width - 250.f, 100.f }, { 230.f, 470.f });
     if (selectedLevel == 1)
     {
-        drawText("SELECT PREORDER", { width - 230.f,135.f }, 16);
-        drawButton("1 - 2 - 4 - 5 - 3", { width - 230.f,190.f }, { 190.f,38.f });
-        drawButton("4 - 2 - 5 - 1 - 3", { width - 230.f,240.f }, { 190.f,38.f });
-        drawButton("4 - 5 - 2 - 3 - 1", { width - 230.f,290.f }, { 190.f,38.f });
-        drawButton("1 - 2 - 3 - 4 - 5", { width - 230.f,340.f }, { 190.f,38.f });
+        drawText("TRAVERSAL MODE", { width - 230.f, 135.f }, 15);
+        drawButton("PREORDER", { width - 230.f, 165.f }, { 190.f, 32.f }, !binaryTraversalDone[0]);
+        drawButton("INORDER", { width - 230.f, 205.f }, { 190.f, 32.f }, !binaryTraversalDone[1]);
+        drawButton("POSTORDER", { width - 230.f, 245.f }, { 190.f, 32.f }, !binaryTraversalDone[2]);
+        drawButton("LEVEL ORDER", { width - 230.f, 285.f }, { 190.f, 32.f }, !binaryTraversalDone[3]);
+        drawText("Progress: " + to_string(binaryTraversalProgress[binaryTraversalMode]) + " / " + to_string(binaryTraversalCounts[binaryTraversalMode]), { width - 230.f, 340.f }, 13);
     }
     else if (selectedLevel == 2)
     {
-        drawText("GIVEN INORDER: 4 2 5 1 3", { width - 230.f,130.f }, 12);
-        drawButton(binaryUsePostorder ? "MODE: POSTORDER" : "MODE: PREORDER", { width - 230.f,155.f }, { 190.f,35.f });
-        drawText("ENTER SEQUENCE", { width - 230.f,200.f }, 14);
-        RectangleShape box({ 190.f,35.f }); box.setPosition({ width - 230.f,220.f }); box.setFillColor(Color(18, 22, 35)); box.setOutlineColor(binaryInputField == 1 ? Color(70, 180, 240) : Color(100, 120, 145)); box.setOutlineThickness(2.f); window.draw(box);
-        drawText(binaryAnswerInput, { width - 220.f,227.f }, 17);
-        drawButton("CHECK & BUILD", { width - 230.f,270.f }, { 190.f,38.f });
+        drawText("DRAG ROOM TOKENS", { width - 230.f, 135.f }, 14);
+        drawText("Tokens below -> slots", { width - 230.f, 160.f }, 12);
+        for (int i = 0; i < 5; ++i)
+        {
+            int tokenValues[5] = { 1, 2, 4, 5, 3 };
+            float x = 290.f + static_cast<float>(i) * 82.f;
+            RectangleShape token({ 48.f, 36.f });
+            token.setPosition({ x, 300.f });
+            token.setFillColor(Color(40, 95, 145));
+            token.setOutlineColor(Color::White);
+            token.setOutlineThickness(2.f);
+            window.draw(token);
+            drawText(to_string(tokenValues[i]), { x + 17.f, 308.f }, 17);
+        }
+        const Vector2f slotPositions[5] = {
+            { 475.f, 185.f }, { 385.f, 275.f }, { 565.f, 275.f },
+            { 340.f, 365.f }, { 430.f, 365.f }
+        };
+        for (int i = 0; i < 5; ++i)
+        {
+            RectangleShape slot({ 58.f, 42.f });
+            slot.setPosition(slotPositions[i]);
+            slot.setFillColor(binarySlotFilled[i] ? Color(35, 125, 80) : Color(22, 30, 43));
+            slot.setOutlineColor(Color(190, 200, 215));
+            slot.setOutlineThickness(2.f);
+            window.draw(slot);
+            if (binarySlotFilled[i])
+                drawText(to_string(binaryPlacedValues[i]), { slotPositions[i].x + 20.f, slotPositions[i].y + 8.f }, 18);
+        }
+        drawButton("RESET TOKENS", { width - 230.f, 460.f }, { 190.f, 35.f });
+        if (binaryDraggingToken)
+        {
+            CircleShape held(22.f);
+            held.setOrigin({ 22.f, 22.f });
+            held.setPosition(binaryDragPosition);
+            held.setFillColor(Color(225, 165, 55));
+            window.draw(held);
+            drawText(to_string(binaryDraggedToken), { binaryDragPosition.x - 6.f, binaryDragPosition.y - 10.f }, 17);
+        }
     }
     else if (selectedLevel == 3)
     {
-        drawText("HEIGHT (LEVELS)", { width - 230.f,140.f }, 14);
-        RectangleShape h({ 190.f,35.f }); h.setPosition({ width - 230.f,175.f }); h.setFillColor(Color(18, 22, 35)); h.setOutlineColor(binaryInputField == 1 ? Color(70, 180, 240) : Color(100, 120, 145)); h.setOutlineThickness(2.f); window.draw(h); drawText(binaryHeightInput, { width - 220.f,182.f }, 16);
-        drawButton("CHECK HEIGHT", { width - 230.f,215.f }, { 190.f,35.f }, !binaryHeightShown);
-        drawText("DIAMETER (NODES)", { width - 230.f,240.f }, 14);
-        RectangleShape d({ 190.f,35.f }); d.setPosition({ width - 230.f,265.f }); d.setFillColor(Color(18, 22, 35)); d.setOutlineColor(binaryInputField == 2 ? Color(70, 180, 240) : Color(100, 120, 145)); d.setOutlineThickness(2.f); window.draw(d); drawText(binaryDiameterInput, { width - 220.f,272.f }, 16);
-        drawButton("CHECK DIAMETER", { width - 230.f,305.f }, { 190.f,35.f }, !binaryDiameterShown);
+        drawText("SELECT ROOM ON TREE", { width - 230.f, 135.f }, 13);
+        drawText("ROOM: " + (binarySelectedRoom < 0 ? string("none") : to_string(binarySelectedRoom)), { width - 230.f, 160.f }, 14);
+        RectangleShape h({ 190.f, 35.f });
+        h.setPosition({ width - 230.f, 175.f });
+        h.setFillColor(Color(18, 22, 35));
+        h.setOutlineColor(binaryInputField == 1 ? Color(70, 180, 240) : Color(100, 120, 145));
+        h.setOutlineThickness(2.f);
+        window.draw(h);
+        drawText(binaryHeightInput, { width - 220.f, 182.f }, 16);
+        drawButton("CHECK ROOM HEIGHT", { width - 230.f, 215.f }, { 190.f, 35.f });
+        drawText("DIAMETER (NODES)", { width - 230.f, 265.f }, 13);
+        RectangleShape d({ 190.f, 35.f });
+        d.setPosition({ width - 230.f, 290.f });
+        d.setFillColor(Color(18, 22, 35));
+        d.setOutlineColor(binaryInputField == 2 ? Color(70, 180, 240) : Color(100, 120, 145));
+        d.setOutlineThickness(2.f);
+        window.draw(d);
+        drawText(binaryDiameterInput, { width - 220.f, 297.f }, 16);
+        drawButton("CHECK DIAMETER", { width - 230.f, 335.f }, { 190.f, 35.f }, binaryHeightShown);
     }
     else if (selectedLevel == 4)
     {
-        drawText("LCA OF NODES 4 & 5", { width - 230.f,140.f }, 13);
-        RectangleShape a({ 190.f,35.f }); a.setPosition({ width - 230.f,175.f }); a.setFillColor(Color(18, 22, 35)); a.setOutlineColor(binaryInputField == 1 ? Color(70, 180, 240) : Color(100, 120, 145)); a.setOutlineThickness(2.f); window.draw(a); drawText(binaryLcaInput, { width - 220.f,182.f }, 16);
-        drawButton("CHECK LCA", { width - 230.f,215.f }, { 190.f,35.f }, !binaryLcaShown);
-        drawText("PATH TO NODE 4", { width - 230.f,240.f }, 14);
-        RectangleShape b({ 190.f,35.f }); b.setPosition({ width - 230.f,265.f }); b.setFillColor(Color(18, 22, 35)); b.setOutlineColor(binaryInputField == 2 ? Color(70, 180, 240) : Color(100, 120, 145)); b.setOutlineThickness(2.f); window.draw(b); drawText(binaryPathInput, { width - 220.f,272.f }, 16);
-        drawButton("CHECK PATH", { width - 230.f,305.f }, { 190.f,35.f }, !binaryPathShown);
+        drawText("ROOM A: " + (binaryLcaFirstRoom < 0 ? string("-") : to_string(binaryLcaFirstRoom)), { width - 230.f, 145.f }, 14);
+        drawText("ROOM B: " + (binaryLcaSecondRoom < 0 ? string("-") : to_string(binaryLcaSecondRoom)), { width - 230.f, 180.f }, 14);
+        drawText("LCA: " + (binaryLcaShown ? to_string(binaryLcaTarget) : string("select on tree")), { width - 230.f, 215.f }, 13);
+        drawText("PATH: " + to_string(binaryPathProgress) + " / " + to_string(binaryExpectedPathCount), { width - 230.f, 255.f }, 13);
     }
     else
     {
+        drawText("BOTTOM-UP MIRROR", { width - 230.f, 145.f }, 14);
+        drawText("Progress: " + to_string(binaryMirrorProgress) + " / " + to_string(binaryMirrorOrderCount), { width - 230.f, 180.f }, 13);
         if (!binaryMirrorDone)
-        {
-            drawText("MIRRORED PREORDER", { width - 230.f,145.f }, 13);
-            RectangleShape m({ 190.f,35.f }); m.setPosition({ width - 230.f,175.f }); m.setFillColor(Color(18, 22, 35)); m.setOutlineColor(binaryInputField == 1 ? Color(70, 180, 240) : Color(100, 120, 145)); m.setOutlineThickness(2.f); window.draw(m); drawText(binaryMirrorInput, { width - 220.f,182.f }, 16);
-            drawButton("VERIFY & MIRROR", { width - 230.f,215.f }, { 190.f,35.f });
-        }
+            drawButton("AUTO MIRROR", { width - 230.f, 215.f }, { 190.f, 35.f });
         else
         {
-            drawText("IS THE TREE SYMMETRIC?", { width - 230.f,235.f }, 13);
-            drawButton("YES", { width - 230.f,285.f }, { 90.f,38.f });
-            drawButton("NO", { width - 130.f,285.f }, { 90.f,38.f });
+            drawText("IS IT SYMMETRIC?", { width - 230.f, 245.f }, 13);
+            drawButton("YES", { width - 230.f, 285.f }, { 90.f, 38.f });
+            drawButton("NO", { width - 130.f, 285.f }, { 90.f, 38.f });
         }
     }
+
     if (settings.hintsEnabled)
     {
-        drawText("HINT", { 40.f, 365.f }, 16);
-        drawText(getCurrentLevelHint(), { 40.f, 390.f }, 13);
+        drawText("HINT", { 40.f, 405.f }, 16);
+        drawText(getCurrentLevelHint(), { 40.f, 430.f }, 12);
     }
-    drawText(searchResult, { width - 230.f,365.f }, 12);
-    drawButton("COMPLETE LEVEL", { 800.f,620.f }, { 170.f,50.f }, binaryLevelSuccess);
-    drawButton("BACK", { 30.f,620.f }, { 150.f,50.f });
+    drawText(searchResult, { width - 230.f, 385.f }, 11);
+    drawButton("COMPLETE LEVEL", { 800.f, 620.f }, { 170.f, 50.f }, binaryLevelSuccess);
+    drawButton("BACK", { 30.f, 620.f }, { 150.f, 50.f });
 }
 
 
