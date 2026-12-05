@@ -1,0 +1,13 @@
+{
+  "act": 3,
+  "level": 4,
+  "seed": 20261218,
+  "title": "Act 3 Level 4 - AVL Operations",
+  "description": "Perform insertion and deletion while preserving AVL balance.",
+  "initialValues": [
+    30,
+    20,
+    40
+  ],
+  "secondaryValues": []
+}
