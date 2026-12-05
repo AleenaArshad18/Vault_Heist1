@@ -145,7 +145,11 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="AnimationController.cpp" />\n    <ClCompile Include="CampaignSave.cpp" />\n    <ClCompile Include="GameSettings.cpp" />\n    <ClCompile Include="SeededRandom.cpp" />\n    <ClCompile Include="LevelRepository.cpp" />
+    <ClCompile Include="AnimationController.cpp" />
+    <ClCompile Include="CampaignSave.cpp" />
+    <ClCompile Include="GameSettings.cpp" />
+    <ClCompile Include="SeededRandom.cpp" />
+    <ClCompile Include="LevelRepository.cpp" />
     <ClCompile Include="AVLTree.cpp" />
     <ClCompile Include="BinaryTree.cpp" />
     <ClCompile Include="BST.cpp" />
@@ -156,7 +160,11 @@
     <ClCompile Include="Renderer.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="AnimationController.h" />\n    <ClInclude Include="CampaignSave.h" />\n    <ClInclude Include="GameSettings.h" />\n    <ClInclude Include="SeededRandom.h" />\n    <ClInclude Include="LevelRepository.h" />
+    <ClInclude Include="AnimationController.h" />
+    <ClInclude Include="CampaignSave.h" />
+    <ClInclude Include="GameSettings.h" />
+    <ClInclude Include="SeededRandom.h" />
+    <ClInclude Include="LevelRepository.h" />
     <ClInclude Include="AVLNode.h" />
     <ClInclude Include="AVLTree.h" />
     <ClInclude Include="BinaryTree.h" />
