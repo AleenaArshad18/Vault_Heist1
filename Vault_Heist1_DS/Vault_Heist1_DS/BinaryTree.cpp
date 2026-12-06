@@ -1,21 +1,16 @@
-
 #include "BinaryTree.h"
 #include <iostream>
 using namespace std;
 
-BinaryTree::BinaryTree()
-{
+BinaryTree::BinaryTree(){
     root = nullptr;
 }
 
-Node* BinaryTree::getRoot()
-{
+Node* BinaryTree::getRoot(){
     return root;
 }
 
-// Delete all nodes from memory
-void BinaryTree::clearTree(Node* node)
-{
+void BinaryTree::clearTree(Node* node){
     if (node == nullptr)
         return;
 
@@ -24,15 +19,11 @@ void BinaryTree::clearTree(Node* node)
     delete node;
 }
 
-BinaryTree::~BinaryTree()
-{
+BinaryTree::~BinaryTree(){
     clearTree(root);
 }
 
-// RECURSIVE TRAVERSALS
-
-void BinaryTree::preorderRecursive(Node* node, int output[], int& index)
-{
+void BinaryTree::preorderRecursive(Node* node, int output[], int& index){
     if (node == nullptr)
         return;
 
@@ -57,14 +48,12 @@ void BinaryTree::inorderRecursive(Node* node, int output[], int& index)
     inorderRecursive(node->right, output, index);
 }
 
-void BinaryTree::inorderRecursive(int output[], int& count)
-{
+void BinaryTree::inorderRecursive(int output[], int& count){
     count = 0;
     inorderRecursive(root, output, count);
 }
 
-void BinaryTree::postorderRecursive(Node* node, int output[], int& index)
-{
+void BinaryTree::postorderRecursive(Node* node, int output[], int& index){
     if (node == nullptr)
         return;
 
@@ -79,8 +68,7 @@ void BinaryTree::postorderRecursive(int output[], int& count)
     postorderRecursive(root, output, count);
 }
 
-// ITERATIVE PREORDER
-void BinaryTree::preorderIterative(int output[], int& count, int capacity)
+void BinaryTree::preorderIterative(int output[], int& count, int capacity)    //root->left->right
 {
     count = 0;
     if (root == nullptr || capacity <= 0)
@@ -105,7 +93,7 @@ void BinaryTree::preorderIterative(int output[], int& count, int capacity)
 }
 
 // ITERATIVE INORDER
-void BinaryTree::inorderIterative(int output[], int& count, int capacity)
+void BinaryTree::inorderIterative(int output[], int& count, int capacity)       //left->root->right
 {
     count = 0;
     Node* stack[1000];
@@ -130,7 +118,7 @@ void BinaryTree::inorderIterative(int output[], int& count, int capacity)
 }
 
 // ITERATIVE POSTORDER (TWO STACKS)
-void BinaryTree::postorderIterative(int output[], int& count, int capacity)
+void BinaryTree::postorderIterative(int output[], int& count, int capacity)   //left->right->root
 {
     count = 0;
     if (root == nullptr || capacity <= 0)
@@ -160,9 +148,7 @@ void BinaryTree::postorderIterative(int output[], int& count, int capacity)
         output[count++] = stack2[top2--]->data;
 }
 
-// RECURSIVE LEVEL ORDER
-void BinaryTree::levelRecursive(
-    Node* node, int level, int output[], int& index)
+void BinaryTree::levelRecursive( Node* node, int level, int output[], int& index)
 {
     if (node == nullptr)
         return;
@@ -177,8 +163,7 @@ void BinaryTree::levelRecursive(
     levelRecursive(node->right, level - 1, output, index);
 }
 
-void BinaryTree::levelOrderRecursive(int output[], int& count)
-{
+void BinaryTree::levelOrderRecursive(int output[], int& count){         //visits each level one by one using a helper function
     count = 0;
     int h = getHeight(root);
 
@@ -186,9 +171,7 @@ void BinaryTree::levelOrderRecursive(int output[], int& count)
         levelRecursive(root, i, output, count);
 }
 
-// ITERATIVE LEVEL ORDER (QUEUE)
-void BinaryTree::levelOrderIterative(
-    int output[], int& count, int capacity)
+void BinaryTree::levelOrderIterative(int output[], int& count, int capacity)       //visits each level one by one using a queue
 {
     count = 0;
     if (root == nullptr || capacity <= 0)
@@ -213,8 +196,7 @@ void BinaryTree::levelOrderIterative(
     }
 }
 
-// HEIGHT OF TREE
-int BinaryTree::getHeight(Node* node)
+int BinaryTree::getHeight(Node* node)   // This function calculates the height of a tree by finding the maximum height between its left and right subtrees
 {
     if (node == nullptr)
         return 0;
@@ -228,13 +210,12 @@ int BinaryTree::getHeight(Node* node)
     return rightHeight + 1;
 }
 
-int BinaryTree::height()
+int BinaryTree::height()  
 {
     return getHeight(root);
 }
 
-// DIAMETER OF TREE
-int BinaryTree::getDiameter(Node* node)
+int BinaryTree::getDiameter(Node* node) //Diameter means the longest path between any two nodes in the tree
 {
     if (node == nullptr)
         return 0;
@@ -262,8 +243,7 @@ int BinaryTree::diameter()
 }
 
 // BUILD TREE FROM PREORDER AND INORDER
-Node* BinaryTree::buildPreIn(
-    int pre[], int in[], int start, int end, int& index)
+Node* BinaryTree::buildPreIn( int pre[], int in[], int start, int end, int& index)
 {
     if (start > end)
         return nullptr;
@@ -297,8 +277,7 @@ void BinaryTree::buildFromPreorderInorder(int pre[], int in[], int n)
 }
 
 // BUILD TREE FROM POSTORDER AND INORDER
-Node* BinaryTree::buildPostIn(
-    int post[], int in[], int start, int end, int& index)
+Node* BinaryTree::buildPostIn( int post[], int in[], int start, int end, int& index)
 {
     if (start > end)
         return nullptr;
@@ -331,9 +310,7 @@ void BinaryTree::buildFromPostorderInorder(int post[], int in[], int n)
     root = buildPostIn(post, in, 0, n - 1, index);
 }
 
-// FIND PATH TO A NODE
-bool BinaryTree::findPath(
-    Node* node, int target, int path[], int& length)
+bool BinaryTree::findPath( Node* node, int target, int path[], int& length) //This function finds a node and stores the path from the root to that node
 {
     if (node == nullptr)
         return false;
@@ -359,8 +336,7 @@ bool BinaryTree::pathTo(int target, int path[], int& length)
     return findPath(root, target, path, length);
 }
 
-// LOWEST COMMON ANCESTOR
-Node* BinaryTree::findLCA(Node* node, int a, int b)
+Node* BinaryTree::findLCA(Node* node, int a, int b) //recursively searches the left and right subtrees to find their common ancestor
 {
     if (node == nullptr)
         return nullptr;
@@ -380,7 +356,7 @@ Node* BinaryTree::findLCA(Node* node, int a, int b)
     return right;
 }
 
-int BinaryTree::LCA(int a, int b)
+int BinaryTree::LCA(int a, int b) //function first checks whether both values exist in the tree
 {
     int path[1000];
     int length = 0;
@@ -399,8 +375,7 @@ int BinaryTree::LCA(int a, int b)
     return answer->data;
 }
 
-// MIRROR TREE
-void BinaryTree::mirrorTree(Node* node)
+void BinaryTree::mirrorTree(Node* node) //Swaps the left and right child pointers of every node
 {
     if (node == nullptr)
         return;
@@ -430,8 +405,7 @@ bool BinaryTree::sameTree(Node* a, Node* b)
     if (a->data != b->data)
         return false;
 
-    return sameTree(a->left, b->left) &&
-        sameTree(a->right, b->right);
+    return sameTree(a->left, b->left) && sameTree(a->right, b->right);
 }
 
 bool BinaryTree::isSameTree(BinaryTree& other)
@@ -439,8 +413,7 @@ bool BinaryTree::isSameTree(BinaryTree& other)
     return sameTree(root, other.root);
 }
 
-// CHECK WHETHER TREE IS SYMMETRIC
-bool BinaryTree::symmetric(Node* a, Node* b)
+bool BinaryTree::symmetric(Node* a, Node* b) //function checks whether two subtrees are mirror images in both structure and values
 {
     if (a == nullptr && b == nullptr)
         return true;
@@ -451,12 +424,10 @@ bool BinaryTree::symmetric(Node* a, Node* b)
     if (a->data != b->data)
         return false;
 
-    return symmetric(a->left, b->right) &&
-        symmetric(a->right, b->left);
+    return symmetric(a->left, b->right) && symmetric(a->right, b->left);
 }
 
-bool BinaryTree::isSymmetric()
-{
+bool BinaryTree::isSymmetric(){
     if (root == nullptr)
         return true;
 

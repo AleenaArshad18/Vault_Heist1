@@ -1,4 +1,5 @@
 #include "AVLTree.h"
+using namespace std;
 
 AVLTree::AVLTree() : root(nullptr), lastRotation("") {}
 
@@ -9,22 +10,40 @@ AVLTree::~AVLTree()
 
 int AVLTree::height(AVLNode* node)
 {
-    return node ? node->height : 0;
+    if (node != nullptr)
+    {
+        return node->height;
+    }
+    else
+    {
+        return 0;
+    }
 }
 
 int AVLTree::getSize(AVLNode* node)
 {
-    return node ? node->size : 0;
+    if (node != nullptr)
+    {
+        return node->size;
+    }
+
+    return 0;
 }
 
 int AVLTree::getBalance(AVLNode* node)
 {
-    return node ? height(node->left) - height(node->right) : 0;
+    if (node != nullptr)
+    {
+        return height(node->left) - height(node->right);
+    }
+
+    return 0;
 }
 
 void AVLTree::updateNode(AVLNode* node)
 {
-    if (!node) return;
+    if (!node) 
+        return;
 
     int leftHeight = height(node->left);
     int rightHeight = height(node->right);
@@ -40,9 +59,9 @@ void AVLTree::updateNode(AVLNode* node)
     node->size = 1 + getSize(node->left) + getSize(node->right);
 }
 
-AVLNode* AVLTree::rotateRight(AVLNode* node)
-{
-    if (!node || !node->left) return node;
+AVLNode* AVLTree::rotateRight(AVLNode* node){
+    if (!node || !node->left)
+        return node;
 
     AVLNode* newRoot = node->left;
     AVLNode* transfer = newRoot->right;
@@ -56,9 +75,9 @@ AVLNode* AVLTree::rotateRight(AVLNode* node)
     return newRoot;
 }
 
-AVLNode* AVLTree::rotateLeft(AVLNode* node)
-{
-    if (!node || !node->right) return node;
+AVLNode* AVLTree::rotateLeft(AVLNode* node){
+    if (!node || !node->right)
+        return node;
 
     AVLNode* newRoot = node->right;
     AVLNode* transfer = newRoot->left;
@@ -72,34 +91,30 @@ AVLNode* AVLTree::rotateLeft(AVLNode* node)
     return newRoot;
 }
 
-AVLNode* AVLTree::rebalance(AVLNode* node)
-{
-    if (!node) return nullptr;
+AVLNode* AVLTree::rebalance(AVLNode* node){
+    if (!node)
+        return nullptr;
 
     updateNode(node);
     int balance = getBalance(node);
 
-    if (balance > 1 && getBalance(node->left) >= 0)
-    {
+    if (balance > 1 && getBalance(node->left) >= 0) {
         lastRotation = "LL rotation (Right Rotation)";
         return rotateRight(node);
     }
 
-    if (balance > 1 && getBalance(node->left) < 0)
-    {
+    if (balance > 1 && getBalance(node->left) < 0) {
         lastRotation = "LR rotation (Left then Right)";
         node->left = rotateLeft(node->left);
         return rotateRight(node);
     }
 
-    if (balance < -1 && getBalance(node->right) <= 0)
-    {
+    if (balance < -1 && getBalance(node->right) <= 0){
         lastRotation = "RR rotation (Left Rotation)";
         return rotateLeft(node);
     }
 
-    if (balance < -1 && getBalance(node->right) > 0)
-    {
+    if (balance < -1 && getBalance(node->right) > 0){
         lastRotation = "RL rotation (Right then Left)";
         node->right = rotateRight(node->right);
         return rotateLeft(node);
@@ -108,9 +123,9 @@ AVLNode* AVLTree::rebalance(AVLNode* node)
     return node;
 }
 
-AVLNode* AVLTree::insertNode(AVLNode* node, int value)
-{
-    if (!node) return new AVLNode(value);
+AVLNode* AVLTree::insertNode(AVLNode* node, int value){
+    if (!node)
+        return new AVLNode(value);
 
     if (value < node->data)
         node->left = insertNode(node->left, value);
@@ -122,18 +137,18 @@ AVLNode* AVLTree::insertNode(AVLNode* node, int value)
     return rebalance(node);
 }
 
-void AVLTree::insert(int value)
-{
+void AVLTree::insert(int value){
     lastRotation.clear();
     root = insertNode(root, value);
 }
 
-AVLNode* AVLTree::insertPlain(AVLNode* node, int value)
-{
-    if (!node) return new AVLNode(value);
+AVLNode* AVLTree::insertPlain(AVLNode* node, int value){
+    if (!node)
+        return new AVLNode(value);
 
     if (value < node->data)
         node->left = insertPlain(node->left, value);
+
     else if (value > node->data)
         node->right = insertPlain(node->right, value);
 
@@ -141,32 +156,41 @@ AVLNode* AVLTree::insertPlain(AVLNode* node, int value)
     return node;
 }
 
-void AVLTree::insertDemo(int value)
-{
+void AVLTree::insertDemo(int value){
     root = insertPlain(root, value);
 }
 
-AVLNode* AVLTree::findMin(AVLNode* node)
-{
+AVLNode* AVLTree::findMin(AVLNode* node){
     while (node && node->left)
         node = node->left;
 
     return node;
 }
 
-AVLNode* AVLTree::deleteNode(AVLNode* node, int value)
-{
-    if (!node) return nullptr;
+AVLNode* AVLTree::deleteNode(AVLNode* node, int value){
+    if (!node) 
+        return nullptr;
 
     if (value < node->data)
         node->left = deleteNode(node->left, value);
+
     else if (value > node->data)
         node->right = deleteNode(node->right, value);
-    else
-    {
-        if (!node->left || !node->right)
-        {
-            AVLNode* child = node->left ? node->left : node->right;
+
+    else {
+        if (!node->left || !node->right) {
+
+            AVLNode* child = nullptr;
+
+            if (node->left != nullptr)
+            {
+                child = node->left;
+            }
+            else
+            {
+                child = node->right;
+            }
+
             delete node;
             return child;
         }
@@ -179,15 +203,14 @@ AVLNode* AVLTree::deleteNode(AVLNode* node, int value)
     return rebalance(node);
 }
 
-void AVLTree::remove(int value)
-{
+void AVLTree::remove(int value){
     lastRotation.clear();
     root = deleteNode(root, value);
 }
 
-void AVLTree::clearTree(AVLNode* node)
-{
-    if (!node) return;
+void AVLTree::clearTree(AVLNode* node){
+    if (!node)
+        return;
 
     clearTree(node->left);
     clearTree(node->right);
@@ -195,35 +218,35 @@ void AVLTree::clearTree(AVLNode* node)
     delete node;
 }
 
-void AVLTree::reset()
-{
+void AVLTree::reset(){
     clearTree(root);
     root = nullptr;
     lastRotation.clear();
 }
 
-int AVLTree::getHeight()
-{
+int AVLTree::getHeight(){
     return height(root);
 }
 
-int AVLTree::balanceFactor(int value)
-{
+int AVLTree::balanceFactor(int value){
     AVLNode* current = root;
 
-    while (current)
-    {
+    while (current){
         if (value == current->data)
             return getBalance(current);
 
-        current = value < current->data ? current->left : current->right;
+        if (value < current->data) {
+            current = current->left;
+        }
+        else{
+            current = current->right;
+        }
     }
 
     return 999;
 }
 
-int AVLTree::kthSmallest(AVLNode* node, int k)
-{
+int AVLTree::kthSmallest(AVLNode* node, int k){
     if (!node || k <= 0 || k > getSize(node))
         return -1;
 
@@ -238,14 +261,13 @@ int AVLTree::kthSmallest(AVLNode* node, int k)
     return kthSmallest(node->right, k - leftCount - 1);
 }
 
-int AVLTree::kth(int k)
-{
+int AVLTree::kth(int k){
     return kthSmallest(root, k);
 }
 
-int AVLTree::rankValue(AVLNode* node, int value)
-{
-    if (!node) return 0;
+int AVLTree::rankValue(AVLNode* node, int value){
+    if (!node) 
+        return 0;
 
     if (value < node->data)
         return rankValue(node->left, value);
@@ -253,14 +275,13 @@ int AVLTree::rankValue(AVLNode* node, int value)
     return getSize(node->left) + 1 + rankValue(node->right, value);
 }
 
-int AVLTree::rank(int value)
-{
+int AVLTree::rank(int value){
     return rankValue(root, value);
 }
 
-int AVLTree::countRange(AVLNode* node, int low, int high)
-{
-    if (!node) return 0;
+int AVLTree::countRange(AVLNode* node, int low, int high){
+    if (!node)
+        return 0;
 
     if (node->data < low)
         return countRange(node->right, low, high);
@@ -268,32 +289,31 @@ int AVLTree::countRange(AVLNode* node, int low, int high)
     if (node->data > high)
         return countRange(node->left, low, high);
 
-    return 1 + countRange(node->left, low, high)
-        + countRange(node->right, low, high);
+    return 1 + countRange(node->left, low, high) + countRange(node->right, low, high);
 }
 
-int AVLTree::countInRange(int low, int high)
-{
+int AVLTree::countInRange(int low, int high){
     return low > high ? 0 : countRange(root, low, high);
 }
 
-AVLNode* AVLTree::rotateAt(AVLNode* node, int value, bool leftDirection, bool& rotated)
-{
-    if (!node) return nullptr;
+AVLNode* AVLTree::rotateAt(AVLNode* node, int value, bool leftDirection, bool& rotated){
+    if (!node) 
+        return nullptr;
 
     if (value < node->data)
         node->left = rotateAt(node->left, value, leftDirection, rotated);
+
     else if (value > node->data)
         node->right = rotateAt(node->right, value, leftDirection, rotated);
+
     else
     {
-        if (leftDirection && node->right)
-        {
+        if (leftDirection && node->right) {
             node = rotateLeft(node);
             rotated = true;
         }
-        else if (!leftDirection && node->left)
-        {
+
+        else if (!leftDirection && node->left) {
             node = rotateRight(node);
             rotated = true;
         }
@@ -303,34 +323,30 @@ AVLNode* AVLTree::rotateAt(AVLNode* node, int value, bool leftDirection, bool& r
     return node;
 }
 
-bool AVLTree::rotateLeftAt(int value)
-{
+bool AVLTree::rotateLeftAt(int value){
     bool rotated = false;
 
     root = rotateAt(root, value, true, rotated);
 
     if (rotated)
-        lastRotation = "Manual Left Rotation at " + std::to_string(value);
+        lastRotation = "Manual Left Rotation at " + to_string(value);
 
     return rotated;
 }
 
-bool AVLTree::rotateRightAt(int value)
-{
+bool AVLTree::rotateRightAt(int value){
     bool rotated = false;
 
     root = rotateAt(root, value, false, rotated);
 
     if (rotated)
-        lastRotation = "Manual Right Rotation at " + std::to_string(value);
+        lastRotation = "Manual Right Rotation at " + to_string(value);
 
     return rotated;
 }
 
-bool AVLTree::validateNode(AVLNode* node, int& actualHeight, int& actualSize)
-{
-    if (!node)
-    {
+bool AVLTree::validateNode(AVLNode* node, int& actualHeight, int& actualSize){
+    if (!node) {
         actualHeight = 0;
         actualSize = 0;
         return true;
@@ -371,12 +387,10 @@ AVLNode* AVLTree::getRoot()
     return root;
 }
 
-std::string AVLTree::getLastRotation() const
-{
+string AVLTree::getLastRotation() const{
     return lastRotation;
 }
 
-void AVLTree::clearLastRotation()
-{
+void AVLTree::clearLastRotation(){
     lastRotation.clear();
 }
