@@ -298,7 +298,7 @@ bool BST::findPredecessor(int value, int* predecessorValue)
     return true;
 }
 
-void BST::rangeQuery(Node* node, int low, int high, int output[], int& count)
+void BST::rangeQuery(Node* node, int low, int high, int output[], int& count) //This function recursively finds all nodes whose values fall within the given range. It uses the BST property to avoid unnecessary searching
 {
     if (node == nullptr)
         return;
