@@ -15,7 +15,7 @@ MaxHeap::~MaxHeap(){
     delete[] heap;
 }
 
-void MaxHeap::resize(){
+void MaxHeap::resize(){             //Increases the heap's storage capacity when the current array becomes full
     int newCapacity = capacity * 2;
 
     int* newHeap = new int[newCapacity];
@@ -38,7 +38,7 @@ int MaxHeap::getCapacity(){
     return capacity;
 }
 
-void MaxHeap::heapifyDown(int index){
+void MaxHeap::heapifyDown(int index){ //moving the larger child upwards when necessary.
     int largest = index;
 
     int left = 2 * index + 1;
@@ -67,7 +67,7 @@ void MaxHeap::buildMaxHeap(){
     }
 }
 
-void MaxHeap::heapifyUp(int index){
+void MaxHeap::heapifyUp(int index){   //moving it upwards when it is larger
     if (index == 0) {
         return;
     }
